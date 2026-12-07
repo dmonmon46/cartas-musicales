@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="icono-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0f0f14">
-<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="estilo.css?v=de259d7e">
 <style>
 #camara{width:100%;max-width:520px;border-radius:24px;background:#000;aspect-ratio:3/4;object-fit:cover;display:block}
 .marco{position:relative;width:100%}
@@ -23,6 +23,7 @@
   <p class="nota">Para las cartas de papel, o para el QR que enseña otro móvil en «Mazo».</p>
   <details class="grupo" id="d-sonido" open><summary><h3>Sonido</h3><span class="res" id="res-sonido"></span></summary><div id="ajustes-sonido"></div></details>
   <p class="nota">Se queda guardado en este móvil.</p>
+  <p class="nota oculto" id="avisos-pend"></p>
   <div class="pie"><button class="boton" id="b-empezar">📷 Empezar a escanear</button></div>
   <a class="nota" href="./">← Volver</a>
 </div>
@@ -44,8 +45,9 @@
   </div>
 </div>
 
-<script src="lib/jsQR.js"></script>
-<script src="lib/sonido.js"></script>
+<script src="lib/jsQR.js?v=c5749c25"></script>
+<script src="lib/sonido.js?v=7c30f760"></script>
+<script src="lib/avisos.js?v=7ba063f8"></script>
 <script>
 const $ = id => document.getElementById(id);
 let CAT = {cartas: [], colores: {}}, POR_YT = {}, CARTA = null, N = 0;
@@ -64,6 +66,7 @@ Sonido.montar($("son"));
 Sonido.montarAjustes($("ajustes-sonido"));
 const resumen = () => $("res-sonido").textContent = Sonido.resumenAjustes();
 $("d-sonido").addEventListener("click", () => setTimeout(resumen, 0)); resumen();
+Avisos.pendientesEn($("avisos-pend"));
 function mostrar(id) { ["ajustes", "escaner", "sonando"].forEach(x => $(x).classList.toggle("oculto", x !== id)); window.scrollTo(0, 0); }
 
 // ---------------------------------------------------------------- escáner
@@ -122,6 +125,7 @@ $("b-cerrar").onclick = () => { Sonido.parar(); mostrar("ajustes"); };
 $("b-otra").onclick = () => { Sonido.parar(); abrirCamara(); };
 $("b-ver").onclick = () => {
   $("respuesta").innerHTML = Sonido.tarjeta(CARTA, CAT.colores);
+  if (CARTA && CARTA.t) Avisos.poner($("respuesta"), CARTA, "Escanear");   // 8-dic: «⚑ Algo no cuadra»
   $("son").classList.add("pequeno"); $("b-ver").classList.add("oculto");
 };
 </script>

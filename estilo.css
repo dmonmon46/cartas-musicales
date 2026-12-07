@@ -128,8 +128,20 @@ select{font:inherit;font-size:17px;padding:6px 8px;border-radius:10px;background
 /* el reproductor de YouTube va escondido debajo de la onda, que es opaca (que no se vea el título) */
 #reproductor{position:fixed;left:0;bottom:0;width:200px;height:200px;overflow:hidden;z-index:1}
 #reproductor iframe{width:100%;height:100%;display:block}
-/* durante un anuncio de YouTube el reproductor se ve arriba, para poder tocar «Saltar»; con la canción se esconde */
-body.con-anuncio #reproductor{z-index:6;left:50%;bottom:auto;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%);
+/* 8-dic, petición suya: el vídeo no se ve, tampoco durante un anuncio (que además suena en silencio). Solo si se pide
+   con «Ver el anuncio para tocar Saltar» (anuncios largos) sale arriba, mudo, hasta que empieza la canción. */
+body.ver-anuncio #reproductor{z-index:6;left:50%;bottom:auto;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%);
   width:min(92vw,460px);height:auto;aspect-ratio:16/9;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
-
 .oculto{display:none!important}
+
+/* «⚑ Algo no cuadra» (8-dic): debajo de la carta de respuesta; el aviso llega a la biblioteca del PC */
+.aviso{width:100%;margin-top:12px;text-align:center}
+.aviso .b-aviso{font:inherit;font-size:17px;font-weight:650;background:none;border:1px solid var(--borde);color:var(--suave);
+  border-radius:999px;padding:8px 16px;cursor:pointer}
+.aviso .b-aviso.hecho{color:#fff;border-color:#fff}
+.aviso .panel{margin-top:10px;text-align:left;background:rgba(0,0,0,.35);border:1px solid var(--borde);border-radius:20px;padding:14px}
+.aviso .panel .etq{font-size:17px;font-weight:750;margin-bottom:8px}
+.aviso textarea{width:100%;min-height:70px;margin-top:10px;border-radius:14px;border:1px solid var(--borde);background:rgba(255,255,255,.08);
+  color:#fff;font:inherit;font-size:18px;padding:10px 12px;resize:vertical}
+.aviso .fila{display:flex;gap:10px;margin-top:10px}
+.aviso .estado{font-size:17px;color:var(--suave);margin-top:8px}

@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="icono-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0f0f14">
-<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="estilo.css?v=de259d7e">
 <style>
 #mazos .sub{font-size:15px;font-weight:700;color:var(--suave);margin:8px 0 2px}
 #respuesta{width:100%}
@@ -58,6 +58,7 @@
       <a href="#" id="olvidar">Olvidar lo jugado</a></p></details>
   <details class="grupo" id="d-sonido"><summary><h3>Sonido</h3><span class="res" id="res-sonido"></span></summary><div id="ajustes-sonido"></div></details>
   <p class="nota" id="nota-fuera"></p>
+  <p class="nota oculto" id="avisos-pend"></p>
   <p class="nota">Lo último que elijas también se queda en este móvil para la próxima vez.</p>
   <button class="boton gris oculto" id="b-seguir-partida">Seguir la partida de antes</button>
   <div class="pie"><button class="boton" id="b-barajar">Barajar</button></div>
@@ -78,8 +79,9 @@
   </div>
 </div>
 
-<script src="lib/qrcode.js"></script>
-<script src="lib/sonido.js"></script>
+<script src="lib/qrcode.js?v=6e6189e2"></script>
+<script src="lib/sonido.js?v=7c30f760"></script>
+<script src="lib/avisos.js?v=7ba063f8"></script>
 <script>
 const $ = id => document.getElementById(id), esc = Sonido.esc;
 let COLORES = {}, POR_ID = {}, GRUPOS = [], MAZO = [], POS = 0, CON_DATOS = 0;
@@ -132,7 +134,7 @@ Promise.all([leer("catalogo.json"), leer("decks.json")]).then(([cat, dk]) => {
   $("s-genero").innerHTML = gen.map(g => `<option ${g === CONF.genero ? "selected" : ""}>${esc(g)}</option>`).join("");
   const dec = [...new Set(Object.values(POR_ID).map(x => decada(x.y)))].sort();
   $("s-decada").innerHTML = dec.map(d => `<option value="${d}" ${String(d) === String(CONF.decada) ? "selected" : ""}>Años ${d < 2000 ? String(d).slice(2) : d}</option>`).join("");
-  pintarModo(); cuantas(); pintarGuardadas();
+  pintarModo(); cuantas(); pintarGuardadas(); Avisos.pendientesEn($("avisos-pend"));
   const g = JSON.parse(localStorage.getItem("mazo_partida") || "null");
   if (g && g.ids.length) $("b-seguir-partida").classList.remove("oculto");
 });
@@ -206,8 +208,8 @@ function filtradas() {
     && (!$("r-una-decada").checked || decada(c.y) == $("s-decada").value)
     && (!$("r-nuevas").checked || !JUGADAS.has(c.id)) && conSonido(c));
 }
-// 8-dic: con «Sin anuncios» solo las que tienen trozo de Deezer; con YouTube o con dos móviles (QR), las que tienen vídeo
-function conSonido(c) { return CONF.modo === "uno" && Sonido.AJ.fuente === "deezer" ? !!c.dz : !!c.yt; }
+// 8-dic: con «Sin anuncios» solo las que tienen trozo de 30 s (Deezer o iTunes); con YouTube o con dos móviles (QR), las que tienen vídeo
+function conSonido(c) { return CONF.modo === "uno" && Sonido.AJ.fuente === "deezer" ? !!(c.dz || c.it) : !!c.yt; }
 function resumen() {     // lo elegido, a la vista sin abrir cada bloque
   const g = [...document.querySelectorAll("input[name=grupo]:checked")].map(x => GRUPOS[+x.value].nombre.replace(" (toda la biblioteca)", ""));
   $("res-mazos").textContent = g.length ? (g.length > 2 ? `${g.length} elegidos` : g.join(" + ")) : "Ninguno";
@@ -226,7 +228,7 @@ function cuantas() {
   const ids = new Set(); document.querySelectorAll("input[name=grupo]:checked").forEach(x => GRUPOS[+x.value].ids.forEach(i => ids.add(i)));
   const fuera = [...ids].filter(i => POR_ID[i] && !conSonido(POR_ID[i])).length;
   $("nota-fuera").textContent = fuera ? (Sonido.AJ.fuente === "deezer" && CONF.modo === "uno"
-    ? `${fuera.toLocaleString("es")} de las elegidas no salen: Deezer no tiene su trozo (con «Sonido de: YouTube» sí salen).`
+    ? `${fuera.toLocaleString("es")} de las elegidas no salen: no tienen trozo de 30 s ni en Deezer ni en iTunes (con «Sonido de: YouTube» sí salen).`
     : `${fuera.toLocaleString("es")} de las elegidas no salen: no tienen vídeo.`) : "";
 }
 document.addEventListener("change", ev => { if (ev.target.closest("#preparar")) { guardarConf(); cuantas(); pintarGuardadas(); } });
@@ -285,12 +287,15 @@ function empezar() { mostrar("jugando"); pintar(); }
 $("b-barajar").onclick = () => { guardarConf(); MAZO = ordenar(filtradas()); POS = 0; if (MAZO.length) empezar(); };
 $("b-seguir-partida").onclick = () => {
   const g = JSON.parse(localStorage.getItem("mazo_partida"));
-  MAZO = g.ids.map(i => POR_ID[i]).filter(Boolean); POS = Math.min(g.pos, MAZO.length - 1);
+  // 8-dic: la partida guardada sigue con el sonido elegido ahora (con «Sin anuncios», sin las que no tienen trozo)
+  const antes = g.ids.slice(0, g.pos).map(i => POR_ID[i]).filter(c => c && conSonido(c)).length;
+  MAZO = g.ids.map(i => POR_ID[i]).filter(c => c && conSonido(c)); POS = Math.max(0, Math.min(antes, MAZO.length - 1));
   if (MAZO.length) empezar();
 };
 $("b-resp").onclick = () => {
   const c = MAZO[POS];
   $("respuesta").innerHTML = Sonido.tarjeta(c, COLORES);
+  Avisos.poner($("respuesta"), c, "Mazo");            // 8-dic: «⚑ Algo no cuadra» → a la biblioteca del PC
   $("son").classList.add("pequeno");
   ["b-resp", "b-saltar"].forEach(id => $(id).classList.add("oculto")); $("b-sig").classList.remove("oculto");
   $("b-sig").textContent = POS === MAZO.length - 1 ? "Fin del mazo" : "Siguiente →";
@@ -304,7 +309,7 @@ function volver(acabado) {
   if (acabado) localStorage.removeItem("mazo_partida");
   $("b-seguir-partida").classList.toggle("oculto", !!acabado);
   document.documentElement.style.removeProperty("--c");
-  mostrar("preparar"); cuantas();
+  mostrar("preparar"); cuantas(); Avisos.pendientesEn($("avisos-pend"));
 }
 $("b-volver").onclick = () => volver(false);
 $("olvidar").onclick = ev => { ev.preventDefault(); if (confirm(`¿Olvidar las ${JUGADAS.size} cartas ya jugadas?`)) { JUGADAS.clear(); localStorage.removeItem("mazo_jugadas"); cuantas(); } };
