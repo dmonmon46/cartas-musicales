@@ -12,6 +12,11 @@
 #mazos .sub{font-size:15px;font-weight:700;color:var(--suave);margin:8px 0 2px}
 #respuesta{width:100%}
 #zona-qr{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+.guardada{display:inline-flex;align-items:stretch;border-radius:999px;border:1px solid var(--borde);background:rgba(255,255,255,.1);overflow:hidden}
+.guardada button{background:none;border:0;color:#fff;font:inherit;font-size:17px;font-weight:600;padding:9px 6px 9px 14px;cursor:pointer}
+.guardada button.x{padding:9px 12px 9px 8px;color:var(--suave);font-weight:400}
+.guardada.on{background:#fff;border-color:#fff}.guardada.on button{color:#111}.guardada.on button.x{color:#666}
+#b-guardar-conf{margin-top:10px;width:100%}
 </style></head>
 <body>
 <div class="onda"></div>
@@ -19,6 +24,12 @@
 <div class="pantalla" id="preparar">
   <h1>Mazo</h1>
   <p class="nota" id="estado-cat">Cargando canciones…</p>
+  <div class="grupo" id="g-guardadas">
+    <div class="etq">Mis configuraciones</div>
+    <div class="chips" id="guardadas"></div>
+    <button class="boton gris" id="b-guardar-conf">＋ Guardar con un nombre</button>
+    <p class="nota izq" style="margin-top:8px">Se guardan en este móvil, no en internet: cartas, nivel, idioma, reglas y sonido. Toca una para usarla; la ✕ la borra.</p>
+  </div>
   <div class="grupo">
     <div class="etq">Cómo se juega</div>
     <div class="opc" id="o-modo"><button data-v="uno">Con este móvil</button><button data-v="qr">Con dos móviles</button></div>
@@ -46,7 +57,7 @@
     <p class="nota izq" style="margin-top:6px">Con «género que no haya sonado», cuando ya han sonado todos, se vuelve a empezar. Igual con la década.
       <a href="#" id="olvidar">Olvidar lo jugado</a></p></details>
   <details class="grupo" id="d-sonido"><summary><h3>Sonido</h3><span class="res" id="res-sonido"></span></summary><div id="ajustes-sonido"></div></details>
-  <p class="nota">Lo que elijas se queda guardado en este móvil para la próxima vez.</p>
+  <p class="nota">Lo último que elijas también se queda en este móvil para la próxima vez.</p>
   <button class="boton gris oculto" id="b-seguir-partida">Seguir la partida de antes</button>
   <div class="pie"><button class="boton" id="b-barajar">Barajar</button></div>
   <a class="nota" href="./">← Volver</a>
@@ -120,7 +131,7 @@ Promise.all([leer("catalogo.json"), leer("decks.json")]).then(([cat, dk]) => {
   $("s-genero").innerHTML = gen.map(g => `<option ${g === CONF.genero ? "selected" : ""}>${esc(g)}</option>`).join("");
   const dec = [...new Set(Object.values(POR_ID).map(x => decada(x.y)))].sort();
   $("s-decada").innerHTML = dec.map(d => `<option value="${d}" ${String(d) === String(CONF.decada) ? "selected" : ""}>Años ${d < 2000 ? String(d).slice(2) : d}</option>`).join("");
-  pintarModo(); cuantas();
+  pintarModo(); cuantas(); pintarGuardadas();
   const g = JSON.parse(localStorage.getItem("mazo_partida") || "null");
   if (g && g.ids.length) $("b-seguir-partida").classList.remove("oculto");
 });
@@ -129,7 +140,7 @@ function pintarModo() {
   document.querySelectorAll("#o-modo button").forEach(b => b.classList.toggle("on", b.dataset.v === CONF.modo));
   $("exp-modo").textContent = EXP_MODO[CONF.modo];
 }
-$("o-modo").onclick = ev => { if (ev.target.dataset.v) { CONF.modo = ev.target.dataset.v; pintarModo(); guardarConf(); } };
+$("o-modo").onclick = ev => { if (ev.target.dataset.v) { CONF.modo = ev.target.dataset.v; pintarModo(); guardarConf(); pintarGuardadas(); } };
 
 function guardarConf() {
   CONF.grupos = [...document.querySelectorAll("input[name=grupo]:checked")].map(x => GRUPOS[+x.value].nombre);
@@ -139,6 +150,49 @@ function guardarConf() {
   CONF.genero = $("s-genero").value; CONF.decada = $("s-decada").value;
   localStorage.setItem("mazo_ajustes", JSON.stringify(CONF));
 }
+
+// ---------------------------------------------------------------- configuraciones con nombre (7-dic, petición suya)
+// En este móvil (localStorage «mazo_guardadas»): [{nombre, conf, sonido}]. Nada sale del teléfono.
+const leerGuardadas = () => JSON.parse(localStorage.getItem("mazo_guardadas") || "[]");
+const huella = (conf, son) => JSON.stringify([conf.modo, [...(conf.grupos || [])].sort(), [...conf.niveles].sort(), [...conf.fuera].sort(),
+  REGLAS.map(id => !!(conf.reglas || {})[id]), conf.genero, String(conf.decada), son.inicio, son.t1, son.t2, son.dato]);
+function pintarGuardadas() {
+  const ahora = huella(CONF, Sonido.AJ), gs = leerGuardadas();
+  $("guardadas").innerHTML = gs.length ? gs.map((g, k) => `<span class="guardada ${huella(g.conf, g.sonido) === ahora ? "on" : ""}">
+    <button data-usar="${k}">${esc(g.nombre)}</button><button class="x" data-borrar="${k}" aria-label="Borrar ${esc(g.nombre)}">✕</button></span>`).join("")
+    : '<p class="nota izq">Todavía no has guardado ninguna.</p>';
+}
+function aplicarConf() {
+  document.querySelectorAll("input[name=grupo]").forEach(x => x.checked = (CONF.grupos || []).includes(GRUPOS[+x.value].nombre));
+  document.querySelectorAll("input[name=nivel]").forEach(x => x.checked = CONF.niveles.includes(+x.value));
+  document.querySelectorAll("input[name=idioma]").forEach(x => x.checked = !CONF.fuera.includes(x.value));
+  REGLAS.forEach(id => $(id).checked = !!CONF.reglas[id]);
+  if ([...$("s-genero").options].some(o => o.value === CONF.genero)) $("s-genero").value = CONF.genero;
+  if ([...$("s-decada").options].some(o => o.value === String(CONF.decada))) $("s-decada").value = String(CONF.decada);
+  pintarModo(); cuantas();
+}
+$("b-guardar-conf").onclick = () => {
+  guardarConf();
+  const n = (prompt("Nombre para esta configuración (por ejemplo «Navidad en familia»):") || "").trim(); if (!n) return;
+  const gs = leerGuardadas(), k = gs.findIndex(g => g.nombre.toLowerCase() === n.toLowerCase());
+  if (k >= 0 && !confirm(`Ya tienes una que se llama «${gs[k].nombre}». ¿La cambio por la de ahora?`)) return;
+  const nueva = {nombre: n, conf: JSON.parse(JSON.stringify(CONF)), sonido: Object.assign({}, Sonido.AJ)};
+  if (k >= 0) gs[k] = nueva; else gs.push(nueva);
+  localStorage.setItem("mazo_guardadas", JSON.stringify(gs)); pintarGuardadas();
+};
+$("guardadas").onclick = ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  const gs = leerGuardadas();
+  if (b.dataset.borrar) {
+    const g = gs[+b.dataset.borrar]; if (!confirm(`¿Borrar «${g.nombre}»?`)) return;
+    gs.splice(+b.dataset.borrar, 1); localStorage.setItem("mazo_guardadas", JSON.stringify(gs)); return pintarGuardadas();
+  }
+  const g = gs[+b.dataset.usar]; if (!g) return;
+  Object.assign(CONF, JSON.parse(JSON.stringify(g.conf)));
+  localStorage.setItem("mazo_ajustes", JSON.stringify(CONF));
+  Object.assign(Sonido.AJ, g.sonido); Sonido.montarAjustes($("ajustes-sonido"));
+  aplicarConf(); pintarGuardadas();
+};
 
 function filtradas() {
   const ids = new Set();
@@ -167,10 +221,10 @@ function cuantas() {
   $("b-barajar").textContent = n ? `Barajar · ${n.toLocaleString("es")} canciones` : "No hay canciones con esto";
   $("b-barajar").disabled = !n; resumen();
 }
-document.addEventListener("change", ev => { if (ev.target.closest("#preparar")) { guardarConf(); cuantas(); } });
-$("d-sonido").addEventListener("click", () => setTimeout(resumen, 0));
-$("idi-todos").onclick = ev => { ev.preventDefault(); document.querySelectorAll("input[name=idioma]").forEach(x => x.checked = true); guardarConf(); cuantas(); };
-$("idi-ninguno").onclick = ev => { ev.preventDefault(); document.querySelectorAll("input[name=idioma]").forEach(x => x.checked = false); guardarConf(); cuantas(); };
+document.addEventListener("change", ev => { if (ev.target.closest("#preparar")) { guardarConf(); cuantas(); pintarGuardadas(); } });
+$("d-sonido").addEventListener("click", () => setTimeout(() => { resumen(); pintarGuardadas(); }, 0));
+$("idi-todos").onclick = ev => { ev.preventDefault(); document.querySelectorAll("input[name=idioma]").forEach(x => x.checked = true); guardarConf(); cuantas(); pintarGuardadas(); };
+$("idi-ninguno").onclick = ev => { ev.preventDefault(); document.querySelectorAll("input[name=idioma]").forEach(x => x.checked = false); guardarConf(); cuantas(); pintarGuardadas(); };
 
 function barajar(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function ordenar(cartas) {
