@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mazo · Cartas musicales</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="estilo.css">
+<style>
+.qr{background:#fff;border-radius:18px;padding:14px;width:100%;max-width:400px;aspect-ratio:1}
+.qr svg{width:100%;height:100%;display:block}
+.cab{display:flex;justify-content:space-between;width:100%;align-items:center;font-weight:700}
+.puntos{letter-spacing:3px}
+.respuesta{background:#fff;color:#1d1d1f;border-radius:16px;padding:16px;width:100%;text-align:center}
+.respuesta .ano{font-size:48px;font-weight:800;line-height:1}
+.respuesta .gen{display:inline-block;border-radius:8px;padding:2px 12px;font-weight:700;margin-top:8px}
+.respuesta .dato{background:#f1f1ee;border-radius:12px;padding:8px 12px;margin-top:10px;text-align:left;font-size:17px}
+.dos{display:flex;gap:10px;width:100%}
+#cuenta{font-size:20px}
+</style></head>
+<body>
+<div class="pantalla" id="preparar">
+  <h1>🃏 Mazo</h1>
+  <p class="nota" id="estado-cat">Cargando cartas…</p>
+  <div class="grupo"><h3>Mazos que juegan</h3><div id="mazos"></div></div>
+  <div class="grupo"><h3>Nivel</h3>
+    <label class="chk"><input type="checkbox" name="nivel" value="1" checked> Fácil ●○○</label>
+    <label class="chk"><input type="checkbox" name="nivel" value="2" checked> Media ●●○</label>
+    <label class="chk"><input type="checkbox" name="nivel" value="3" checked> Difícil ●●●</label>
+  </div>
+  <div class="grupo"><h3>Reglas</h3>
+    <label class="chk"><input type="checkbox" id="r-genero-nuevo"> Cada carta, de un género que aún no haya sonado</label>
+    <label class="chk"><input type="checkbox" id="r-decada-nueva"> Cada carta, de una década que aún no haya sonado</label>
+    <label class="chk"><input type="checkbox" id="r-un-genero"> Todas de un género: <select id="s-genero"></select></label>
+    <label class="chk"><input type="checkbox" id="r-una-decada"> Todas de una década: <select id="s-decada"></select></label>
+    <label class="chk"><input type="checkbox" id="r-cantante"> No repetir cantante</label>
+    <label class="chk"><input type="checkbox" id="r-creciente"> Nivel creciente (primero las fáciles)</label>
+    <label class="chk"><input type="checkbox" id="r-nuevas"> Sin las que salieron en otras partidas</label>
+    <p class="nota" style="text-align:left;margin:4px 0 0">Con «género que no haya sonado», cuando ya han sonado todos, se vuelve a empezar. Igual con la década. <a href="#" id="olvidar" style="color:#9bb8ff">Olvidar lo jugado</a></p>
+  </div>
+  <button class="boton rosa" id="b-barajar">Barajar</button>
+  <button class="boton gris peq oculto" id="b-seguir-partida">Seguir la partida de antes</button>
+  <a class="nota" href="./">← Volver</a>
+</div>
+
+<div class="pantalla oculto" id="jugando">
+  <div class="cab"><span id="cuenta"></span><span class="puntos" id="nivel"></span></div>
+  <div class="qr" id="qr"></div>
+  <p class="nota">Escanéalo con el móvil de «Jugar».</p>
+  <div class="dos"><button class="boton gris" id="b-ant">←</button><button class="boton verde" id="b-sig" style="flex:3">Siguiente →</button></div>
+  <button class="boton" id="b-resp">Ver respuesta</button>
+  <div class="respuesta oculto" id="respuesta"></div>
+  <button class="boton gris peq" id="b-fin">Terminar partida</button>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let CAT = {cartas: [], colores: {}}, MAZO = [], POS = 0;
+const JUGADAS = new Set(JSON.parse(localStorage.getItem("mazo_jugadas") || "[]"));
+
+function nombreMazo(c) { return c.hoja ? `Hoja ${c.hoja}` : "Sin imprimir"; }
+function decada(y) { return Math.floor(y / 10) * 10; }
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
+function mostrar(id) { ["preparar", "jugando"].forEach(x => $(x).classList.toggle("oculto", x !== id)); }
+
+fetch("catalogo.json", {cache: "no-cache"}).then(r => r.json()).then(c => {
+  CAT = c;
+  $("estado-cat").textContent = `${c.cartas.length} cartas en el catálogo`;
+  const mazos = {};
+  c.cartas.forEach(x => { const m = nombreMazo(x); mazos[m] = mazos[m] || {n: 0, min: 1e9, max: 0, hoja: x.hoja || 1e9};
+    mazos[m].n++; if (x.num) { mazos[m].min = Math.min(mazos[m].min, x.num); mazos[m].max = Math.max(mazos[m].max, x.num); } });
+  $("mazos").innerHTML = Object.entries(mazos).sort((a, b) => a[1].hoja - b[1].hoja).map(([m, d]) =>
+    `<label class="chk"><input type="checkbox" name="mazo" value="${esc(m)}" checked> ${esc(m)}${d.max ? ` · Nº ${String(d.min).padStart(4, "0")}-${String(d.max).padStart(4, "0")}` : ""} (${d.n})</label>`).join("");
+  const gen = [...new Set(c.cartas.map(x => x.g))].sort();
+  $("s-genero").innerHTML = gen.map(g => `<option>${esc(g)}</option>`).join("");
+  const dec = [...new Set(c.cartas.map(x => decada(x.y)))].sort();
+  $("s-decada").innerHTML = dec.map(d => `<option value="${d}">Años ${d < 2000 ? String(d).slice(2) : d}</option>`).join("");
+  cuantas();
+  const guardado = JSON.parse(localStorage.getItem("mazo_partida") || "null");
+  if (guardado && guardado.ids.length) $("b-seguir-partida").classList.remove("oculto");
+}).catch(() => $("estado-cat").textContent = "No se ha podido leer el catálogo");
+
+function filtradas() {
+  const mazos = [...document.querySelectorAll("input[name=mazo]:checked")].map(x => x.value);
+  const niveles = [...document.querySelectorAll("input[name=nivel]:checked")].map(x => +x.value);
+  return CAT.cartas.filter(c => mazos.includes(nombreMazo(c)) && niveles.includes(c.n || 2)
+    && (!$("r-un-genero").checked || c.g === $("s-genero").value)
+    && (!$("r-una-decada").checked || decada(c.y) == $("s-decada").value)
+    && (!$("r-nuevas").checked || !JUGADAS.has(c.id)));
+}
+function cuantas() {
+  const n = filtradas().length;
+  $("b-barajar").textContent = `Barajar (${n} cartas)`; $("b-barajar").disabled = !n;
+}
+document.addEventListener("change", ev => { if (ev.target.closest("#preparar")) cuantas(); });
+
+function barajar(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function ordenar(cartas) {
+  const rG = $("r-genero-nuevo").checked, rD = $("r-decada-nueva").checked, rC = $("r-cantante").checked;
+  let grupos = [barajar(cartas)];
+  if ($("r-creciente").checked) grupos = [1, 2, 3].map(n => barajar(cartas.filter(c => (c.n || 2) === n)));
+  const res = [], cantantes = new Set();
+  let gUsados = new Set(), dUsadas = new Set();
+  const todosG = new Set(cartas.map(c => c.g)), todasD = new Set(cartas.map(c => decada(c.y)));
+  for (let resto of grupos) {
+    if (rC) resto = resto.filter(c => { const k = c.a.toLowerCase(); if (cantantes.has(k)) return false; cantantes.add(k); return true; });
+    while (resto.length) {
+      if (rG && [...todosG].every(g => gUsados.has(g) || !resto.some(c => c.g === g))) gUsados = new Set();
+      if (rD && [...todasD].every(d => dUsadas.has(d) || !resto.some(c => decada(c.y) === d))) dUsadas = new Set();
+      let i = resto.findIndex(c => (!rG || !gUsados.has(c.g)) && (!rD || !dUsadas.has(decada(c.y))));
+      if (i < 0) i = resto.findIndex(c => !rG || !gUsados.has(c.g));
+      if (i < 0) i = 0;
+      const c = resto.splice(i, 1)[0];
+      gUsados.add(c.g); dUsadas.add(decada(c.y)); res.push(c);
+    }
+  }
+  return res;
+}
+
+function guardar() { localStorage.setItem("mazo_partida", JSON.stringify({ids: MAZO.map(c => c.id), pos: POS})); }
+
+function pintar() {
+  const c = MAZO[POS];
+  $("cuenta").textContent = `Carta ${POS + 1} de ${MAZO.length}`;
+  $("nivel").textContent = "●".repeat(c.n || 0) + "○".repeat(3 - (c.n || 0));
+  $("qr").innerHTML = c.qr;
+  $("respuesta").classList.add("oculto"); $("b-resp").classList.remove("oculto");
+  $("b-ant").disabled = POS === 0; $("b-sig").disabled = POS === MAZO.length - 1;
+  JUGADAS.add(c.id); localStorage.setItem("mazo_jugadas", JSON.stringify([...JUGADAS]));
+  guardar();
+}
+
+$("b-barajar").onclick = () => { MAZO = ordenar(filtradas()); POS = 0; if (MAZO.length) { mostrar("jugando"); pintar(); } };
+$("b-seguir-partida").onclick = () => {
+  const g = JSON.parse(localStorage.getItem("mazo_partida")), por = {};
+  CAT.cartas.forEach(c => por[c.id] = c);
+  MAZO = g.ids.map(i => por[i]).filter(Boolean); POS = Math.min(g.pos, MAZO.length - 1);
+  if (MAZO.length) { mostrar("jugando"); pintar(); }
+};
+$("b-sig").onclick = () => { if (POS < MAZO.length - 1) { POS++; pintar(); } };
+$("b-ant").onclick = () => { if (POS > 0) { POS--; pintar(); } };
+$("b-resp").onclick = () => {
+  const c = MAZO[POS], col = CAT.colores[c.g] || ["#888", "#fff"];
+  $("respuesta").innerHTML = `<div class="ano">${c.y}</div><h2>${esc(c.t)}</h2><div>${esc(c.a)}</div>
+    <div class="gen" style="background:${col[0]};color:${col[1]}">${esc(c.g)}</div>
+    ${(c.x || []).map(d => `<div class="dato">💬 ${esc(d)}</div>`).join("")}
+    ${c.num ? `<div class="nota" style="color:#777;margin-top:8px">Carta Nº ${String(c.num).padStart(4, "0")}</div>` : ""}`;
+  $("respuesta").classList.remove("oculto"); $("b-resp").classList.add("oculto");
+};
+$("b-fin").onclick = () => { localStorage.removeItem("mazo_partida"); $("b-seguir-partida").classList.add("oculto"); mostrar("preparar"); cuantas(); };
+$("olvidar").onclick = ev => { ev.preventDefault(); if (confirm(`¿Olvidar las ${JUGADAS.size} cartas ya jugadas?`)) { JUGADAS.clear(); localStorage.removeItem("mazo_jugadas"); cuantas(); } };
+</script>
+</body></html>

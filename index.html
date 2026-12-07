@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cartas musicales</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#14141a">
+<link rel="stylesheet" href="estilo.css">
+</head><body>
+<div class="pantalla">
+  <h1>♪ Cartas musicales</h1>
+  <p class="nota" id="cuantas">Cargando cartas…</p>
+  <a class="boton rosa" href="jugar.html">🎧 Jugar<br><span style="font-size:16px;font-weight:500">el móvil que escanea y hace sonar</span></a>
+  <a class="boton" href="mazo.html">🃏 Mazo<br><span style="font-size:16px;font-weight:500">el móvil que va enseñando las cartas</span></a>
+  <div class="grupo">
+    <h3>Cómo se juega</h3>
+    <ul style="margin:0;padding-left:20px">
+      <li>Un móvil abre <b>Jugar</b>: escanea el QR de una carta de papel, o de la pantalla del otro móvil.</li>
+      <li>Si no hay cartas de papel, otro móvil abre <b>Mazo</b> y va enseñando los QR.</li>
+      <li>La respuesta está detrás de la carta de papel, o en «Ver respuesta» del Mazo.</li>
+    </ul>
+  </div>
+  <p class="nota">Para tenerla como una aplicación: en el iPhone, botón Compartir → «Añadir a pantalla de inicio»; en Android, menú ⋮ → «Añadir a pantalla de inicio».</p>
+</div>
+<script>
+fetch("catalogo.json", {cache: "no-cache"}).then(r => r.json()).then(c => {
+  document.getElementById("cuantas").textContent = `${c.cartas.length} cartas · actualizado el ${c.fecha}`;
+}).catch(() => document.getElementById("cuantas").textContent = "No se ha podido leer el catálogo");
+</script>
+</body></html>
