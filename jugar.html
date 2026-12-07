@@ -2,46 +2,28 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Jugar · Cartas musicales</title>
+<title>Escanear cartas · Cartas musicales</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icono-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f0f14">
 <link rel="stylesheet" href="estilo.css">
 <style>
-#escaner video{width:100%;max-width:520px;border-radius:16px;background:#000;aspect-ratio:3/4;object-fit:cover}
+#camara{width:100%;max-width:520px;border-radius:24px;background:#000;aspect-ratio:3/4;object-fit:cover;display:block}
 .marco{position:relative;width:100%}
-.marco::after{content:"";position:absolute;inset:18% 14%;border:4px solid rgba(255,255,255,.85);border-radius:18px;pointer-events:none}
-#reproductor{position:fixed;left:0;bottom:0;width:200px;height:200px;overflow:hidden;z-index:1}
-#tapa{position:fixed;left:0;bottom:0;width:200px;height:200px;background:#14141a;z-index:2}
-.pantalla{position:relative;z-index:3}
-.disco{width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,#E8618C 0 18%,#14141a 19% 22%,#2b2b35 23% 100%);
-  box-shadow:0 0 0 6px #22222b;margin:8px auto}
-.disco.gira{animation:gira 2.4s linear infinite}
-@keyframes gira{to{transform:rotate(360deg)}}
-.tramo{font-size:22px;font-weight:700;text-align:center}
-.barra{width:100%;height:10px;border-radius:5px;background:#2b2b35;overflow:hidden}
-.barra div{height:100%;background:#E8618C;width:0}
-.respuesta{background:#fff;color:#1d1d1f;border-radius:16px;padding:16px;width:100%;text-align:center}
-.respuesta .ano{font-size:44px;font-weight:800;line-height:1}
+.marco::after{content:"";position:absolute;inset:18% 14%;border:4px solid rgba(255,255,255,.9);border-radius:22px;pointer-events:none}
+#respuesta{width:100%}
 </style></head>
 <body>
-<div id="reproductor"><div id="yt"></div></div><div id="tapa"></div>
+<div class="onda"></div>
 
 <div class="pantalla" id="ajustes">
-  <h1>🎧 Jugar</h1>
+  <h1>Escanear cartas</h1>
   <p class="nota" id="estado-cat">Cargando cartas…</p>
-  <div class="grupo">
-    <h3>Empieza en</h3>
-    <div class="opc" id="o-inicio"><button data-v="principio">Principio</button><button data-v="estribillo">Estribillo</button><button data-v="azar">Al azar</button></div>
-    <p class="nota" style="text-align:left;margin:8px 0 0" id="exp-inicio"></p>
-  </div>
-  <div class="grupo">
-    <div class="num"><span>1.er tramo (suena solo al escanear)</span><span class="ctl"><button data-k="t1" data-d="-1">−</button><b id="v-t1"></b><button data-k="t1" data-d="1">+</button></span></div>
-    <div class="num"><span>2.º tramo (al tocar)</span><span class="ctl"><button data-k="t2" data-d="-1">−</button><b id="v-t2"></b><button data-k="t2" data-d="1">+</button></span></div>
-    <div class="num"><span>Datos curiosos a los</span><span class="ctl"><button data-k="dato" data-d="-1">−</button><b id="v-dato"></b><button data-k="dato" data-d="1">+</button></span></div>
-    <p class="nota" style="text-align:left;margin:4px 0 0">Después del 2.º tramo, otro toque la deja sonar hasta el final.</p>
-  </div>
-  <button class="boton rosa" id="b-empezar">Empezar partida</button>
+  <p class="nota">Para las cartas de papel, o para el QR que enseña otro móvil en «Mazo».</p>
+  <details class="grupo" id="d-sonido" open><summary><h3>Sonido</h3><span class="res" id="res-sonido"></span></summary><div id="ajustes-sonido"></div></details>
+  <p class="nota">Se queda guardado en este móvil.</p>
+  <div class="pie"><button class="boton" id="b-empezar">📷 Empezar a escanear</button></div>
   <a class="nota" href="./">← Volver</a>
 </div>
 
@@ -53,79 +35,42 @@
 </div>
 
 <div class="pantalla oculto" id="sonando">
-  <div class="disco" id="disco"></div>
-  <div class="tramo" id="t-tramo"></div>
-  <div class="barra"><div id="progreso"></div></div>
-  <button class="boton verde oculto" id="b-tocar">▶ Toca para que suene</button>
-  <a class="boton gris oculto" id="b-youtube" target="_blank">Abrir en YouTube (se verá el título)</a>
-  <button class="boton verde oculto" id="b-seguir"></button>
-  <button class="boton gris oculto" id="b-repetir">↺ Repetir este tramo</button>
-  <div id="burbujas" style="width:100%;display:flex;flex-direction:column;gap:14px"></div>
-  <button class="boton" id="b-otra">📷 Escanear otra</button>
-  <button class="boton gris peq" id="b-ver">Ver qué canción es</button>
-  <div class="respuesta oculto" id="respuesta"></div>
+  <div class="arriba"><button class="redonda" id="b-cerrar" aria-label="Ajustes">✕</button><span class="cuenta" id="cuenta"></span><span class="puntos" id="nivel"></span></div>
+  <div class="son" id="son"></div>
+  <div id="respuesta"></div>
+  <div class="pie">
+    <button class="tecla" id="b-ver">Ver qué es</button>
+    <button class="boton" id="b-otra">📷 Escanear otra</button>
+  </div>
 </div>
 
 <script src="lib/jsQR.js"></script>
-<script src="https://www.youtube.com/iframe_api"></script>
+<script src="lib/sonido.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const AJ = Object.assign({inicio: "estribillo", t1: 5, t2: 10, dato: 8}, JSON.parse(localStorage.getItem("jugar_ajustes") || "{}"));
-const EXPLICA = {principio: "Desde el segundo 0.", estribillo: "Desde el segundo que pone la carta: donde se canta el título o el estribillo.",
-                 azar: "Desde un punto al azar entre el principio y el 85 % de la canción."};
-let CAT = {cartas: []}, POR_YT = {}, PLAYER = null, LISTO = false, DESBLOQUEADO = false;
-let S = null;          // la canción que suena: {carta, ini, fin, tramo, oido, datosVistos, ultimo}
+let CAT = {cartas: [], colores: {}}, POR_YT = {}, CARTA = null, N = 0;
 
-// catalogo.json: cartas aprobadas (con datos curiosos). decks.json: toda la biblioteca, para los QR del Mazo con decks.
+// catalogo.json: cartas aprobadas. decks.json: toda la biblioteca (para los QR que enseña «Mazo»). Los dos con datos curiosos.
 const leer = url => fetch(url, {cache: "no-cache"}).then(r => r.ok ? r.json() : null).catch(() => null);
 Promise.all([leer("catalogo.json"), leer("decks.json")]).then(([c, dk]) => {
   if (!c && !dk) { $("estado-cat").textContent = "Sin catálogo: sonará igual, pero sin datos curiosos."; return; }
   CAT = c || {cartas: [], colores: {}};
   ((dk && dk.canciones) || []).forEach(x => POR_YT[x.yt] = x);
-  CAT.cartas.forEach(x => POR_YT[x.yt] = x);
-  $("estado-cat").textContent = `${CAT.cartas.length} cartas en el catálogo` + (dk ? ` · ${dk.canciones.length.toLocaleString("es")} canciones de los decks` : "");
+  CAT.cartas.forEach(x => POR_YT[x.yt] = Object.assign({}, POR_YT[x.yt] || {}, x));
+  $("estado-cat").textContent = `${CAT.cartas.length} cartas de papel en el catálogo` + (dk ? ` · ${dk.canciones.length.toLocaleString("es")} canciones de la biblioteca` : "");
 });
 
-function pintarAjustes() {
-  document.querySelectorAll("#o-inicio button").forEach(b => b.classList.toggle("on", b.dataset.v === AJ.inicio));
-  $("exp-inicio").textContent = EXPLICA[AJ.inicio];
-  ["t1", "t2", "dato"].forEach(k => $("v-" + k).textContent = AJ[k] + " s");
-  localStorage.setItem("jugar_ajustes", JSON.stringify(AJ));
-}
-$("o-inicio").onclick = ev => { if (ev.target.dataset.v) { AJ.inicio = ev.target.dataset.v; pintarAjustes(); } };
-document.querySelectorAll(".num button").forEach(b => b.onclick = () => {
-  const k = b.dataset.k, paso = k === "t2" ? 5 : 1;
-  AJ[k] = Math.max(1, Math.min(60, AJ[k] + paso * +b.dataset.d)); pintarAjustes();
-});
-pintarAjustes();
-
-// ---------------------------------------------------------------- YouTube
-function onYouTubeIframeAPIReady() {
-  PLAYER = new YT.Player("yt", {width: 200, height: 200, playerVars: {playsinline: 1, controls: 0, disablekb: 1, rel: 0},
-    events: {onReady: () => { LISTO = true; }, onStateChange: cambioEstado,
-             onError: ev => { if (!S) return;
-               $("t-tramo").innerHTML = `Este vídeo no deja sonar aquí (error ${ev.data}).`;
-               $("b-youtube").href = `https://www.youtube.com/watch?v=${S.carta.yt}&t=${Math.floor(S.ini)}s`;
-               $("b-youtube").classList.remove("oculto"); $("b-tocar").classList.add("oculto"); }}});
-}
-function cambioEstado(ev) {
-  if (!S) return;
-  const suena = ev.data === YT.PlayerState.PLAYING;
-  $("disco").classList.toggle("gira", suena);
-  if (suena) { $("b-tocar").classList.add("oculto"); S.ultimo = performance.now(); }
-  if (ev.data === YT.PlayerState.ENDED) fin("Se acabó la canción");
-}
-function desbloquear() {      // iPhone: el primer «play» tiene que salir de un toque
-  if (DESBLOQUEADO || !LISTO) return;
-  try { PLAYER.mute(); PLAYER.loadVideoById({videoId: (CAT.cartas[0] && CAT.cartas[0].yt) || "M7lc1UVf-VE", startSeconds: 1}); setTimeout(() => { PLAYER.pauseVideo(); PLAYER.unMute(); }, 900); } catch (e) {}
-  DESBLOQUEADO = true;
-}
+Sonido.montar($("son"));
+Sonido.montarAjustes($("ajustes-sonido"));
+const resumen = () => $("res-sonido").textContent = Sonido.resumenAjustes();
+$("d-sonido").addEventListener("click", () => setTimeout(resumen, 0)); resumen();
+function mostrar(id) { ["ajustes", "escaner", "sonando"].forEach(x => $(x).classList.toggle("oculto", x !== id)); window.scrollTo(0, 0); }
 
 // ---------------------------------------------------------------- escáner
 let FLUJO = null, LECTOR = null, BUSCANDO = false;
 async function abrirCamara() {
-  mostrar("escaner");
-  $("msg-escaner").textContent = "";
+  mostrar("escaner"); $("msg-escaner").textContent = "";
+  document.documentElement.style.removeProperty("--c");
   try {
     if (!FLUJO) FLUJO = await navigator.mediaDevices.getUserMedia({video: {facingMode: "environment"}, audio: false});
     $("camara").srcObject = FLUJO; await $("camara").play();
@@ -160,80 +105,24 @@ function leido(txt) {
   const t = +((txt.match(/[?&]t=(\d+)/) || [])[1] || 0);
   cerrarCamara();
   if (navigator.vibrate) navigator.vibrate(60);
-  sonar(POR_YT[m[1]] || {yt: m[1], s: t, d: 0, x: []});
+  CARTA = Object.assign({}, POR_YT[m[1]] || {yt: m[1], d: 0, x: []}, {s: t});   // el segundo manda el del QR
+  N++;
+  mostrar("sonando");
+  $("cuenta").textContent = `Carta ${N}`;
+  $("nivel").textContent = CARTA.n ? "●".repeat(CARTA.n) + "○".repeat(3 - CARTA.n) : "";
+  Sonido.colorDe(CARTA, CAT.colores);
+  $("respuesta").innerHTML = ""; $("son").classList.remove("pequeno"); $("b-ver").classList.remove("oculto");
+  Sonido.sonar(CARTA);
   return true;
 }
 
-// ---------------------------------------------------------------- tramos
-function sonar(carta) {
-  let ini = 0;
-  if (AJ.inicio === "estribillo") ini = carta.s || 0;
-  if (AJ.inicio === "azar") ini = Math.floor(Math.random() * 0.85 * (carta.d || 180));
-  S = {carta, ini, fin: ini + AJ.t1, tramo: 1, oido: 0, datosVistos: 0, ultimo: null};
-  mostrar("sonando");
-  $("burbujas").innerHTML = ""; $("respuesta").classList.add("oculto"); $("b-ver").classList.remove("oculto");
-  $("b-youtube").classList.add("oculto");
-  ["b-seguir", "b-repetir"].forEach(id => $(id).classList.add("oculto"));
-  $("t-tramo").textContent = `Tramo 1 · ${AJ.t1} s`;
-  PLAYER.loadVideoById({videoId: carta.yt, startSeconds: ini});
-  setTimeout(() => { if (S && PLAYER.getPlayerState() !== YT.PlayerState.PLAYING && S.tramo === 1) $("b-tocar").classList.remove("oculto"); }, 2500);
-}
-
-function seguir() {
-  if (!S) return;
-  const ahora = PLAYER.getCurrentTime();
-  if (S.tramo === 1) { S.tramo = 2; S.ini = ahora; S.fin = ahora + AJ.t2; $("t-tramo").textContent = `Tramo 2 · ${AJ.t2} s`; }
-  else { S.tramo = 3; S.ini = ahora; S.fin = Infinity; $("t-tramo").textContent = "Hasta el final"; }
-  ["b-seguir", "b-repetir"].forEach(id => $(id).classList.add("oculto"));
-  PLAYER.playVideo();
-}
-
-function finTramo() {
-  PLAYER.pauseVideo();
-  $("b-seguir").textContent = S.tramo === 1 ? `▶ Seguir ${AJ.t2} s más` : "▶ Seguir hasta el final";
-  $("b-seguir").classList.remove("oculto"); $("b-repetir").classList.remove("oculto");
-}
-function fin(txt) { $("t-tramo").textContent = txt; ["b-seguir", "b-repetir"].forEach(id => $(id).classList.add("oculto")); }
-
-setInterval(() => {      // vigila el tramo y los datos curiosos
-  if (!S || !LISTO) return;
-  const suena = PLAYER.getPlayerState && PLAYER.getPlayerState() === YT.PlayerState.PLAYING;
-  if (suena) {
-    const now = performance.now();
-    if (S.ultimo) S.oido += (now - S.ultimo) / 1000;
-    S.ultimo = now;
-    const t = PLAYER.getCurrentTime();
-    if (S.fin !== Infinity) {
-      $("progreso").style.width = Math.min(100, 100 * (t - S.ini) / (S.fin - S.ini)) + "%";
-      if (t >= S.fin) finTramo();
-    } else $("progreso").style.width = "100%";
-    const datos = S.carta.x || [];
-    while (S.datosVistos < datos.length && S.oido >= AJ.dato * (S.datosVistos + 1)) {
-      $("burbujas").insertAdjacentHTML("beforeend", `<div class="burbuja">${esc(datos[S.datosVistos])}</div>`);
-      S.datosVistos++;
-    }
-  } else S.ultimo = null;
-}, 200);
-
-function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
-function mostrar(id) { ["ajustes", "escaner", "sonando"].forEach(x => $(x).classList.toggle("oculto", x !== id)); }
-
-$("b-empezar").onclick = () => { desbloquear(); abrirCamara(); };
+$("b-empezar").onclick = () => { Sonido.desbloquear(); abrirCamara(); };
 $("b-ajustes").onclick = () => { cerrarCamara(); mostrar("ajustes"); };
-$("b-tocar").onclick = () => { PLAYER.playVideo(); };
-$("b-seguir").onclick = seguir;
-$("b-repetir").onclick = () => {
-  const largo = S.tramo === 1 ? AJ.t1 : AJ.t2;
-  S.fin = S.ini + largo; PLAYER.seekTo(S.ini, true); PLAYER.playVideo();
-  ["b-seguir", "b-repetir"].forEach(id => $(id).classList.add("oculto"));
-};
-$("b-otra").onclick = () => { if (LISTO) PLAYER.stopVideo(); S = null; $("disco").classList.remove("gira"); abrirCamara(); };
+$("b-cerrar").onclick = () => { Sonido.parar(); mostrar("ajustes"); };
+$("b-otra").onclick = () => { Sonido.parar(); abrirCamara(); };
 $("b-ver").onclick = () => {
-  const c = S && S.carta; if (!c) return;
-  if (!c.t) { $("respuesta").innerHTML = "Esta carta no está en el catálogo."; }
-  else $("respuesta").innerHTML = `<div class="ano">${c.y}</div><h2>${esc(c.t)}</h2><div>${esc(c.a)}</div>
-    <div style="margin-top:6px;font-weight:700;color:${((CAT.colores || {})[c.g] || ["#555"])[0]}">${esc(c.g || "Sin género")}</div>`;
-  $("respuesta").classList.remove("oculto"); $("b-ver").classList.add("oculto");
+  $("respuesta").innerHTML = Sonido.tarjeta(CARTA, CAT.colores);
+  $("son").classList.add("pequeno"); $("b-ver").classList.add("oculto");
 };
 </script>
 </body></html>

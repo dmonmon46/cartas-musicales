@@ -1,29 +1,131 @@
+/* Cartas musicales · estilo del 7-dic-2026 (minidivergencia: doc/JUEGO_DISENO_REFERENCIAS.html)
+   Fondo: un color fuerte por canción, el del género (Radio Garden, Apple Music), con la onda de Stripe detrás.
+   Letra grande y gruesa (Apple Music). Disco grande que se toca (Radio Garden, Shazam).
+   Teclas gordas que se hunden (Teenage Engineering). La respuesta, una carta como la de papel. */
+:root{--c:#E8618C;--c2:#4b3fd8;--fondo:#0f0f14;--texto:#f7f7f4;--suave:rgba(255,255,255,.74);
+  --cristal:rgba(255,255,255,.09);--borde:rgba(255,255,255,.16)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%}
-body{background:#14141a;color:#f4f4f1;font:19px/1.45 -apple-system,'Segoe UI',Helvetica,Arial,sans-serif}
-.pantalla{min-height:100%;display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px 18px 40px;max-width:560px;margin:0 auto}
-h1{font-size:28px;margin:6px 0 2px;text-align:center}
-h2{font-size:22px;margin:4px 0}
-.nota{color:#a9a9b3;font-size:16px;text-align:center}
-.boton{font:inherit;font-weight:700;font-size:21px;border:0;border-radius:14px;padding:16px 20px;width:100%;cursor:pointer;
-  background:#3b6fd8;color:#fff;text-decoration:none;text-align:center;display:block}
-.boton.verde{background:#2E9D5F}.boton.gris{background:#3a3a44}.boton.rosa{background:#E8618C}
-.boton.peq{font-size:17px;padding:10px 14px}
+html,body{margin:0;min-height:100%}
+body{background:var(--fondo);color:var(--texto);overflow-x:hidden;
+  font:19px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Helvetica,Arial,sans-serif}
+
+/* la onda: dos manchas de color que se mueven despacio por detrás de todo */
+.onda{position:fixed;inset:0;z-index:2;overflow:hidden;pointer-events:none;background:var(--fondo)}
+.onda::before,.onda::after{content:"";position:absolute;width:150vmax;height:150vmax;border-radius:50%}
+.onda::before{left:-75vmax;top:-95vmax;background:radial-gradient(circle,var(--c) 0,transparent 60%);opacity:.85;
+  animation:deriva 17s ease-in-out infinite alternate}
+.onda::after{right:-85vmax;bottom:-105vmax;background:radial-gradient(circle,var(--c2) 0,transparent 58%);opacity:.7;
+  animation:deriva 23s ease-in-out infinite alternate-reverse}
+@keyframes deriva{to{transform:translate(14vmax,9vmax) rotate(30deg)}}
+
+.pantalla{position:relative;z-index:3;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;
+  gap:14px;padding:calc(18px + env(safe-area-inset-top)) 18px 24px;max-width:560px;margin:0 auto}
+h1{font-size:40px;line-height:1.02;font-weight:850;letter-spacing:-.025em;margin:10px 0 0;text-align:center}
+h2{font-size:24px;font-weight:800;margin:4px 0;letter-spacing:-.01em}
+.nota{color:var(--suave);font-size:17px;text-align:center;margin:0}
+.nota.izq{text-align:left}
+a{color:#fff}
+
+/* botones: el principal es una píldora blanca (Apple Music); el resto, teclas de cristal que se hunden */
+.boton{font:inherit;font-weight:800;font-size:21px;border:0;border-radius:999px;padding:17px 22px;width:100%;cursor:pointer;
+  background:#fff;color:#111;text-decoration:none;text-align:center;display:block;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.boton:active{transform:scale(.98)}
+.boton.gris{background:var(--cristal);color:#fff;border:1px solid var(--borde);box-shadow:none}
+.boton.peq{font-size:18px;padding:11px 16px}
 .boton:disabled{opacity:.4}
-.grupo{background:#22222b;border-radius:14px;padding:14px 16px;width:100%}
-.grupo h3{margin:0 0 8px;font-size:18px;color:#c9c9d3;font-weight:600}
+.boton small{display:block;font-size:16px;font-weight:600;opacity:.7;margin-top:2px}
+.tecla{font:inherit;font-weight:750;font-size:19px;border:0;border-radius:18px;padding:14px 16px;cursor:pointer;flex:1;
+  background:rgba(255,255,255,.15);color:#fff;box-shadow:inset 0 -4px 0 rgba(0,0,0,.28);text-align:center;text-decoration:none;display:block}
+.tecla.clara{background:#fff;color:#111}
+.tecla:active{transform:translateY(2px);box-shadow:inset 0 -1px 0 rgba(0,0,0,.28)}
+.tecla:disabled{opacity:.35}
+.fila{display:flex;gap:10px;width:100%}
+
+/* bloques de ajustes en cristal */
+.grupo{background:var(--cristal);border:1px solid var(--borde);border-radius:22px;padding:14px 16px;width:100%;
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.grupo h3,.etq{margin:0 0 8px;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--suave);font-weight:700}
+details.grupo summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}
+details.grupo summary::-webkit-details-marker{display:none}
+details.grupo summary h3{margin:0}
+details.grupo summary .res{font-size:17px;color:#fff;font-weight:600;text-align:right;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+details.grupo summary::after{content:"▾";color:var(--suave);transition:transform .2s}
+details.grupo[open] summary::after{transform:rotate(180deg)}
+details.grupo[open] summary{margin-bottom:10px}
 .opc{display:flex;gap:8px}
-.opc button{flex:1;font:inherit;font-size:17px;font-weight:600;padding:10px 6px;border-radius:10px;border:2px solid #444;background:#2b2b35;color:#ddd}
-.opc button.on{border-color:#E8618C;background:#E8618C;color:#fff}
-.num{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0}
+.opc button{flex:1;font:inherit;font-size:17px;font-weight:700;padding:11px 6px;border-radius:14px;border:0;
+  background:rgba(255,255,255,.12);color:#fff}
+.opc button.on{background:#fff;color:#111}
+.num{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}
 .num .ctl{display:flex;align-items:center;gap:8px}
-.num button{width:44px;height:44px;border-radius:50%;border:0;background:#3a3a44;color:#fff;font-size:24px}
-.num b{min-width:56px;text-align:center;font-size:22px}
-label.chk{display:flex;align-items:center;gap:10px;padding:6px 0}
-label.chk input{width:24px;height:24px;flex:none}
-select{font:inherit;font-size:17px;padding:6px 8px;border-radius:8px;background:#2b2b35;color:#fff;border:1px solid #555}
-.burbuja{background:#fff;color:#1d1d1f;border-radius:16px;padding:12px 16px;position:relative;width:100%;font-size:19px;
-  animation:entra .4s ease-out}
-.burbuja::before{content:"";position:absolute;left:22px;top:-9px;border:10px solid transparent;border-top:0;border-bottom-color:#fff}
-@keyframes entra{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.num button{width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:24px;
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.28)}
+.num b{min-width:58px;text-align:center;font-size:22px}
+/* casillas como píldoras */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+label.chip input{position:absolute;opacity:0;pointer-events:none}
+label.chip span{display:inline-block;padding:9px 14px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid var(--borde);
+  font-size:17px;font-weight:650;cursor:pointer}
+label.chip input:checked+span{background:#fff;color:#111;border-color:#fff}
+label.chk{display:flex;align-items:center;gap:12px;padding:7px 0}
+label.chk input{width:24px;height:24px;flex:none;accent-color:#fff}
+select{font:inherit;font-size:17px;padding:6px 8px;border-radius:10px;background:#2b2b35;color:#fff;border:1px solid #555}
+
+/* el disco (Radio Garden: un círculo grande que se toca) */
+.disco{position:relative;width:min(72vw,310px);aspect-ratio:1;border:0;background:none;padding:0;border-radius:50%;cursor:pointer;
+  transition:width .35s ease}
+.disco .anillo{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.anillo circle{fill:none;stroke-width:5}
+.anillo .pista{stroke:rgba(255,255,255,.2)}
+.anillo .avance{stroke:#fff;stroke-linecap:round;transition:stroke-dashoffset .2s linear}
+.vinilo{position:absolute;inset:7%;border-radius:50%;box-shadow:0 24px 60px rgba(0,0,0,.55);
+  background:conic-gradient(from 20deg,rgba(255,255,255,.10),transparent 18%,rgba(255,255,255,.07) 50%,transparent 68%),
+    repeating-radial-gradient(circle,#121216 0 2px,#1c1c22 2px 4px)}
+.vinilo .centro{position:absolute;inset:31%;border-radius:50%;background:var(--c);display:grid;place-items:center;
+  box-shadow:inset 0 0 0 5px rgba(0,0,0,.18)}
+.disco .icono{position:absolute;inset:0;display:grid;place-items:center;font-size:42px;color:#fff;line-height:1;
+  text-shadow:0 2px 10px rgba(0,0,0,.35);font-weight:900;pointer-events:none}   /* fuera del vinilo: no gira con él */
+.disco.gira .vinilo{animation:gira 2.2s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.son{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%}
+.son.pequeno .disco{width:120px}
+.son.pequeno .disco .icono{font-size:22px}
+.son.pequeno .burbujas{display:none}
+.son-tramo{font-size:22px;font-weight:800;text-align:center;min-height:1.4em}
+.burbujas{width:100%;display:flex;flex-direction:column;gap:14px}
+
+/* burbujas de los datos curiosos (VH1 Pop-Up Video) */
+.burbuja{background:#fff;color:#1d1d1f;border-radius:20px;padding:13px 17px;position:relative;width:100%;font-size:19px;font-weight:600;
+  box-shadow:0 12px 30px rgba(0,0,0,.3);animation:entra .45s cubic-bezier(.2,1.4,.4,1)}
+.burbuja::before{content:"";position:absolute;left:26px;top:-10px;border:11px solid transparent;border-top:0;border-bottom-color:#fff}
+@keyframes entra{from{opacity:0;transform:translateY(14px) scale(.9)}to{opacity:1;transform:none}}
+
+/* la carta de respuesta: como la cara de papel */
+.carta-dig{position:relative;background:#fff;color:#1d1d1f;border-radius:24px;padding:28px 20px 0;width:100%;text-align:center;
+  overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45);animation:voltea .5s ease-out}
+@keyframes voltea{from{transform:perspective(900px) rotateY(75deg);opacity:0}to{transform:none;opacity:1}}
+.carta-dig .esq{position:absolute;top:0;left:0;width:58px;height:58px}
+.carta-dig .nnum{position:absolute;top:10px;right:16px;font-size:16px;color:#777;font-weight:700}
+.carta-dig .ano{font-size:92px;font-weight:900;line-height:.95;letter-spacing:-.04em}
+.carta-dig .tit{font-size:25px;font-weight:850;margin-top:10px;line-height:1.15}
+.carta-dig .art{font-size:20px;color:#555;margin-top:2px}
+.carta-dig .dato{background:#f2f1ec;border-radius:14px;padding:10px 13px;margin-top:10px;text-align:left;font-size:18px}
+.carta-dig .banda{margin:18px -20px 0;padding:13px;font-weight:850;font-size:19px}
+
+/* barra de arriba y pie de la partida */
+.arriba{display:flex;justify-content:space-between;align-items:center;width:100%;gap:10px;font-weight:800}
+.redonda{width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:22px;flex:none;
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.28)}
+.cuenta{font-size:18px}
+.puntos{font-size:22px;letter-spacing:4px}
+.pie{position:sticky;bottom:0;z-index:4;display:flex;gap:10px;width:100%;margin-top:auto;
+  padding:12px 0 calc(10px + env(safe-area-inset-bottom))}
+.pie .boton{flex:1;white-space:nowrap}
+.pie .tecla{flex:0 0 62px;padding-left:0;padding-right:0}
+.qr{background:#fff;border-radius:22px;padding:14px;width:100%;max-width:380px;aspect-ratio:1}
+.qr svg{width:100%;height:100%;display:block}
+
+/* el reproductor de YouTube va escondido debajo de la onda, que es opaca (que no se vea el título) */
+#reproductor{position:fixed;left:0;bottom:0;width:200px;height:200px;overflow:hidden;z-index:1}
+
 .oculto{display:none!important}

@@ -1,36 +1,41 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Mazo · Cartas musicales</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icono-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f0f14">
 <link rel="stylesheet" href="estilo.css">
 <style>
-.qr{background:#fff;border-radius:18px;padding:14px;width:100%;max-width:400px;aspect-ratio:1}
-.qr svg{width:100%;height:100%;display:block}
-.cab{display:flex;justify-content:space-between;width:100%;align-items:center;font-weight:700}
-.puntos{letter-spacing:3px}
-.respuesta{background:#fff;color:#1d1d1f;border-radius:16px;padding:16px;width:100%;text-align:center}
-.respuesta .ano{font-size:48px;font-weight:800;line-height:1}
-.respuesta .gen{display:inline-block;border-radius:8px;padding:2px 12px;font-weight:700;margin-top:8px}
-.respuesta .dato{background:#f1f1ee;border-radius:12px;padding:8px 12px;margin-top:10px;text-align:left;font-size:19px}
-.dos{display:flex;gap:10px;width:100%}
-#cuenta{font-size:20px}
-.sub{font-weight:700;margin:10px 0 2px;color:#9bb8ff}
+#mazos .sub{font-size:15px;font-weight:700;color:var(--suave);margin:8px 0 2px}
+#respuesta{width:100%}
+#zona-qr{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
 </style></head>
 <body>
+<div class="onda"></div>
+
 <div class="pantalla" id="preparar">
-  <h1>🃏 Mazo</h1>
-  <p class="nota" id="estado-cat">Cargando cartas…</p>
-  <div class="grupo"><h3>Con qué cartas se juega</h3><div id="mazos"></div></div>
-  <div class="grupo"><h3>Nivel</h3>
-    <label class="chk"><input type="checkbox" name="nivel" value="1" checked> Fácil ●○○</label>
-    <label class="chk"><input type="checkbox" name="nivel" value="2" checked> Media ●●○</label>
-    <label class="chk"><input type="checkbox" name="nivel" value="3" checked> Difícil ●●●</label>
+  <h1>Mazo</h1>
+  <p class="nota" id="estado-cat">Cargando canciones…</p>
+  <div class="grupo">
+    <div class="etq">Cómo se juega</div>
+    <div class="opc" id="o-modo"><button data-v="uno">Con este móvil</button><button data-v="qr">Con dos móviles</button></div>
+    <p class="nota izq" id="exp-modo" style="margin-top:8px"></p>
   </div>
-  <div class="grupo"><h3>Idioma</h3><div id="idiomas"></div></div>
-  <div class="grupo"><h3>Reglas</h3>
+  <details class="grupo" id="d-mazos" open><summary><h3>Cartas</h3><span class="res" id="res-mazos"></span></summary><div id="mazos"></div></details>
+  <details class="grupo"><summary><h3>Nivel</h3><span class="res" id="res-nivel"></span></summary>
+    <div class="chips">
+      <label class="chip"><input type="checkbox" name="nivel" value="1" checked><span>Fácil ●○○</span></label>
+      <label class="chip"><input type="checkbox" name="nivel" value="2" checked><span>Media ●●○</span></label>
+      <label class="chip"><input type="checkbox" name="nivel" value="3" checked><span>Difícil ●●●</span></label>
+    </div></details>
+  <details class="grupo"><summary><h3>Idioma</h3><span class="res" id="res-idioma"></span></summary>
+    <div class="chips" id="idiomas"></div>
+    <p class="nota izq" style="margin-top:10px"><a href="#" id="idi-todos">Todos</a> · <a href="#" id="idi-ninguno">Ninguno</a></p></details>
+  <details class="grupo"><summary><h3>Reglas</h3><span class="res" id="res-reglas"></span></summary>
+    <label class="chk"><input type="checkbox" id="r-datos"> Solo canciones con datos curiosos</label>
     <label class="chk"><input type="checkbox" id="r-genero-nuevo"> Cada carta, de un género que aún no haya sonado</label>
     <label class="chk"><input type="checkbox" id="r-decada-nueva"> Cada carta, de una década que aún no haya sonado</label>
     <label class="chk"><input type="checkbox" id="r-un-genero"> Todas de un género: <select id="s-genero"></select></label>
@@ -38,66 +43,102 @@
     <label class="chk"><input type="checkbox" id="r-cantante"> No repetir cantante</label>
     <label class="chk"><input type="checkbox" id="r-creciente"> Nivel creciente (primero las fáciles)</label>
     <label class="chk"><input type="checkbox" id="r-nuevas"> Sin las que salieron en otras partidas</label>
-    <p class="nota" style="text-align:left;margin:4px 0 0">Con «género que no haya sonado», cuando ya han sonado todos, se vuelve a empezar. Igual con la década. <a href="#" id="olvidar" style="color:#9bb8ff">Olvidar lo jugado</a></p>
-  </div>
-  <button class="boton rosa" id="b-barajar">Barajar</button>
-  <button class="boton gris peq oculto" id="b-seguir-partida">Seguir la partida de antes</button>
+    <p class="nota izq" style="margin-top:6px">Con «género que no haya sonado», cuando ya han sonado todos, se vuelve a empezar. Igual con la década.
+      <a href="#" id="olvidar">Olvidar lo jugado</a></p></details>
+  <details class="grupo" id="d-sonido"><summary><h3>Sonido</h3><span class="res" id="res-sonido"></span></summary><div id="ajustes-sonido"></div></details>
+  <p class="nota">Lo que elijas se queda guardado en este móvil para la próxima vez.</p>
+  <button class="boton gris oculto" id="b-seguir-partida">Seguir la partida de antes</button>
+  <div class="pie"><button class="boton" id="b-barajar">Barajar</button></div>
   <a class="nota" href="./">← Volver</a>
 </div>
 
 <div class="pantalla oculto" id="jugando">
-  <div class="cab"><span id="cuenta"></span><span class="puntos" id="nivel"></span></div>
-  <div class="qr" id="qr"></div>
-  <p class="nota">Escanéalo con el móvil de «Jugar».</p>
-  <div class="dos"><button class="boton gris" id="b-ant">←</button><button class="boton verde" id="b-sig" style="flex:3">Siguiente →</button></div>
-  <button class="boton" id="b-resp">Ver respuesta</button>
-  <div class="respuesta oculto" id="respuesta"></div>
-  <button class="boton gris peq" id="b-fin">Terminar partida</button>
+  <div class="arriba"><button class="redonda" id="b-volver" aria-label="Volver a elegir">✕</button>
+    <span class="cuenta" id="cuenta"></span><span class="puntos" id="nivel"></span></div>
+  <div class="son" id="son"></div>
+  <div id="zona-qr" class="oculto"><div class="qr" id="qr"></div><p class="nota">Escanéalo con el otro móvil, en «Escanear cartas».</p></div>
+  <div id="respuesta"></div>
+  <div class="pie">
+    <button class="tecla" id="b-ant" aria-label="Anterior">←</button>
+    <button class="boton" id="b-resp">Ver respuesta</button>
+    <button class="boton oculto" id="b-sig">Siguiente →</button>
+    <button class="tecla" id="b-saltar" aria-label="Saltar esta">→</button>
+  </div>
 </div>
 
 <script src="lib/qrcode.js"></script>
+<script src="lib/sonido.js"></script>
 <script>
-const $ = id => document.getElementById(id);
-let COLORES = {}, POR_ID = {}, GRUPOS = [], MAZO = [], POS = 0;
+const $ = id => document.getElementById(id), esc = Sonido.esc;
+let COLORES = {}, POR_ID = {}, GRUPOS = [], MAZO = [], POS = 0, CON_DATOS = 0;
 const JUGADAS = new Set(JSON.parse(localStorage.getItem("mazo_jugadas") || "[]"));
 const SIN_IDIOMA = "Sin idioma";
+const REGLAS = ["r-datos", "r-genero-nuevo", "r-decada-nueva", "r-un-genero", "r-una-decada", "r-cantante", "r-creciente", "r-nuevas"];
+const EXP_MODO = {uno: "Suena aquí mismo, sin cartas de papel: escuchad, decid el año y pulsad «Ver respuesta».",
+                  qr: "Este móvil enseña el QR y el otro lo escanea en «Escanear cartas» y hace sonar la canción."};
+// Lo elegido se guarda en este móvil (7-dic, petición suya: no tener que elegirlo cada vez).
+const CONF = Object.assign({modo: "uno", grupos: null, niveles: [1, 2, 3], fuera: [], reglas: {}, genero: "", decada: ""},
+                           JSON.parse(localStorage.getItem("mazo_ajustes") || "{}"));
 
 function decada(y) { return Math.floor(y / 10) * 10; }
-function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
-function mostrar(id) { ["preparar", "jugando"].forEach(x => $(x).classList.toggle("oculto", x !== id)); }
+function mostrar(id) { ["preparar", "jugando"].forEach(x => $(x).classList.toggle("oculto", x !== id)); window.scrollTo(0, 0); }
 function nn(n) { return String(n).padStart(4, "0"); }
 const leer = url => fetch(url, {cache: "no-cache"}).then(r => r.ok ? r.json() : null).catch(() => null);
 
-// Dos archivos: catalogo.json (cartas aprobadas, con datos curiosos) y decks.json (toda la biblioteca, ligera).
+Sonido.montar($("son"));
+Sonido.montarAjustes($("ajustes-sonido"));
+
+// Dos archivos: catalogo.json (cartas aprobadas) y decks.json (toda la biblioteca; los dos con sus datos curiosos).
 Promise.all([leer("catalogo.json"), leer("decks.json")]).then(([cat, dk]) => {
   cat = cat || {cartas: [], colores: {}}; dk = dk || {canciones: [], decks: []};
   COLORES = cat.colores || {};
   dk.canciones.forEach(c => POR_ID[c.id] = c);
   cat.cartas.forEach(c => POR_ID[c.id] = Object.assign({}, POR_ID[c.id] || {}, c));   // la carta aprobada manda
+  CON_DATOS = Object.values(POR_ID).filter(c => (c.x || []).length).length;
   const hojas = {};
   cat.cartas.forEach(c => { const k = c.hoja ? `Hoja ${c.hoja}` : "Aprobadas sin imprimir";
     const h = hojas[k] = hojas[k] || {nombre: k, ids: [], orden: c.hoja || 1e9, min: 1e9, max: 0, tipo: "carta"};
     h.ids.push(c.id); if (c.num) { h.min = Math.min(h.min, c.num); h.max = Math.max(h.max, c.num); } });
   GRUPOS = Object.values(hojas).sort((a, b) => a.orden - b.orden);
-  const hayCartas = GRUPOS.length > 0;
   GRUPOS.push({nombre: "Todos (toda la biblioteca)", ids: dk.canciones.map(c => c.id), tipo: "deck", todos: true});
   dk.decks.forEach(d => GRUPOS.push({nombre: d.nombre, ids: d.ids, tipo: "deck"}));
-  $("estado-cat").textContent = `${cat.cartas.length} cartas aprobadas · ${dk.canciones.length.toLocaleString("es")} canciones para jugar con decks`;
-  const lin = g => `<label class="chk"><input type="checkbox" name="grupo" value="${GRUPOS.indexOf(g)}" ${g.tipo === "carta" || (!hayCartas && g.todos) ? "checked" : ""}> ${esc(g.nombre)}${g.max ? ` · Nº ${nn(g.min)}-${nn(g.max)}` : ""} (${g.ids.length.toLocaleString("es")})</label>`;
+  $("estado-cat").textContent = `${dk.canciones.length.toLocaleString("es")} canciones · ${CON_DATOS.toLocaleString("es")} con datos curiosos` +
+    (cat.cartas.length ? ` · ${cat.cartas.length} cartas aprobadas` : "");
+  // cartas: lo guardado; si no hay nada guardado (o ya no existe), las de papel, o «Todos» si aún no hay cartas
+  const guardados = (CONF.grupos || []).filter(n => GRUPOS.some(g => g.nombre === n));
+  const marcado = g => guardados.length ? guardados.includes(g.nombre) : (g.tipo === "carta" || (!GRUPOS.some(x => x.tipo === "carta") && g.todos));
+  const lin = g => `<label class="chk"><input type="checkbox" name="grupo" value="${GRUPOS.indexOf(g)}" ${marcado(g) ? "checked" : ""}> ${esc(g.nombre)}${g.max ? ` · Nº ${nn(g.min)}-${nn(g.max)}` : ""} (${g.ids.length.toLocaleString("es")})</label>`;
   const deCartas = GRUPOS.filter(g => g.tipo === "carta"), deDecks = GRUPOS.filter(g => g.tipo === "deck");
-  $("mazos").innerHTML = (deCartas.length ? '<div class="sub">Cartas de papel</div>' + deCartas.map(lin).join("") : "") +
-    '<div class="sub">Decks (sin papel: el QR sale en esta pantalla)</div>' + deDecks.map(lin).join("");
+  $("mazos").innerHTML = (deCartas.length ? '<div class="sub">Cartas de papel</div>' + deCartas.map(lin).join("") + '<div class="sub">Decks</div>' : "") +
+    deDecks.map(lin).join("");
   const idi = {}; Object.values(POR_ID).forEach(c => { const k = c.i || SIN_IDIOMA; idi[k] = (idi[k] || 0) + 1; });
   $("idiomas").innerHTML = Object.entries(idi).sort((a, b) => b[1] - a[1]).map(([k, n]) =>
-    `<label class="chk"><input type="checkbox" name="idioma" value="${esc(k)}" checked> ${esc(k)} (${n.toLocaleString("es")})</label>`).join("");
+    `<label class="chip"><input type="checkbox" name="idioma" value="${esc(k)}" ${CONF.fuera.includes(k) ? "" : "checked"}><span>${esc(k)} · ${n.toLocaleString("es")}</span></label>`).join("");
+  document.querySelectorAll("input[name=nivel]").forEach(x => x.checked = CONF.niveles.includes(+x.value));
+  REGLAS.forEach(id => $(id).checked = !!CONF.reglas[id]);
   const gen = [...new Set(Object.values(POR_ID).map(x => x.g || "Sin género"))].sort();
-  $("s-genero").innerHTML = gen.map(g => `<option>${esc(g)}</option>`).join("");
+  $("s-genero").innerHTML = gen.map(g => `<option ${g === CONF.genero ? "selected" : ""}>${esc(g)}</option>`).join("");
   const dec = [...new Set(Object.values(POR_ID).map(x => decada(x.y)))].sort();
-  $("s-decada").innerHTML = dec.map(d => `<option value="${d}">Años ${d < 2000 ? String(d).slice(2) : d}</option>`).join("");
-  cuantas();
-  const guardado = JSON.parse(localStorage.getItem("mazo_partida") || "null");
-  if (guardado && guardado.ids.length) $("b-seguir-partida").classList.remove("oculto");
+  $("s-decada").innerHTML = dec.map(d => `<option value="${d}" ${String(d) === String(CONF.decada) ? "selected" : ""}>Años ${d < 2000 ? String(d).slice(2) : d}</option>`).join("");
+  pintarModo(); cuantas();
+  const g = JSON.parse(localStorage.getItem("mazo_partida") || "null");
+  if (g && g.ids.length) $("b-seguir-partida").classList.remove("oculto");
 });
+
+function pintarModo() {
+  document.querySelectorAll("#o-modo button").forEach(b => b.classList.toggle("on", b.dataset.v === CONF.modo));
+  $("exp-modo").textContent = EXP_MODO[CONF.modo];
+}
+$("o-modo").onclick = ev => { if (ev.target.dataset.v) { CONF.modo = ev.target.dataset.v; pintarModo(); guardarConf(); } };
+
+function guardarConf() {
+  CONF.grupos = [...document.querySelectorAll("input[name=grupo]:checked")].map(x => GRUPOS[+x.value].nombre);
+  CONF.niveles = [...document.querySelectorAll("input[name=nivel]:checked")].map(x => +x.value);
+  CONF.fuera = [...document.querySelectorAll("input[name=idioma]:not(:checked)")].map(x => x.value);
+  CONF.reglas = {}; REGLAS.forEach(id => CONF.reglas[id] = $(id).checked);
+  CONF.genero = $("s-genero").value; CONF.decada = $("s-decada").value;
+  localStorage.setItem("mazo_ajustes", JSON.stringify(CONF));
+}
 
 function filtradas() {
   const ids = new Set();
@@ -105,18 +146,33 @@ function filtradas() {
   const niveles = [...document.querySelectorAll("input[name=nivel]:checked")].map(x => +x.value);
   const idiomas = new Set([...document.querySelectorAll("input[name=idioma]:checked")].map(x => x.value));
   return [...ids].map(i => POR_ID[i]).filter(c => c && niveles.includes(c.n || 2) && idiomas.has(c.i || SIN_IDIOMA)
+    && (!$("r-datos").checked || (c.x || []).length)
     && (!$("r-un-genero").checked || (c.g || "Sin género") === $("s-genero").value)
     && (!$("r-una-decada").checked || decada(c.y) == $("s-decada").value)
     && (!$("r-nuevas").checked || !JUGADAS.has(c.id)));
 }
+function resumen() {     // lo elegido, a la vista sin abrir cada bloque
+  const g = [...document.querySelectorAll("input[name=grupo]:checked")].map(x => GRUPOS[+x.value].nombre.replace(" (toda la biblioteca)", ""));
+  $("res-mazos").textContent = g.length ? (g.length > 2 ? `${g.length} elegidos` : g.join(" + ")) : "Ninguno";
+  const nv = [...document.querySelectorAll("input[name=nivel]:checked")].map(x => x.parentNode.textContent.split(" ")[0]);
+  $("res-nivel").textContent = nv.length === 3 ? "Todos" : (nv.join(", ") || "Ninguno");
+  const todas = document.querySelectorAll("input[name=idioma]"), si = [...document.querySelectorAll("input[name=idioma]:checked")].map(x => x.value);
+  $("res-idioma").textContent = si.length === todas.length ? "Todos" : si.length <= 2 ? (si.join(", ") || "Ninguno") : `${si.length} de ${todas.length}`;
+  const r = REGLAS.filter(id => $(id).checked).length;
+  $("res-reglas").textContent = r ? (r === 1 ? "1 regla" : `${r} reglas`) : "Ninguna";
+  $("res-sonido").textContent = Sonido.resumenAjustes();
+}
 function cuantas() {
   const n = filtradas().length;
-  $("b-barajar").textContent = `Barajar (${n.toLocaleString("es")} cartas)`; $("b-barajar").disabled = !n;
+  $("b-barajar").textContent = n ? `Barajar · ${n.toLocaleString("es")} canciones` : "No hay canciones con esto";
+  $("b-barajar").disabled = !n; resumen();
 }
-document.addEventListener("change", ev => { if (ev.target.closest("#preparar")) cuantas(); });
+document.addEventListener("change", ev => { if (ev.target.closest("#preparar")) { guardarConf(); cuantas(); } });
+$("d-sonido").addEventListener("click", () => setTimeout(resumen, 0));
+$("idi-todos").onclick = ev => { ev.preventDefault(); document.querySelectorAll("input[name=idioma]").forEach(x => x.checked = true); guardarConf(); cuantas(); };
+$("idi-ninguno").onclick = ev => { ev.preventDefault(); document.querySelectorAll("input[name=idioma]").forEach(x => x.checked = false); guardarConf(); cuantas(); };
 
 function barajar(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-
 function ordenar(cartas) {
   const rG = $("r-genero-nuevo").checked, rD = $("r-decada-nueva").checked, rC = $("r-cantante").checked;
   let grupos = [barajar(cartas)];
@@ -139,42 +195,54 @@ function ordenar(cartas) {
   return res;
 }
 
-function guardar() { localStorage.setItem("mazo_partida", JSON.stringify({ids: MAZO.map(c => c.id), pos: POS})); }
-
+function guardarPartida() { localStorage.setItem("mazo_partida", JSON.stringify({ids: MAZO.map(c => c.id), pos: POS})); }
 function qrDe(c) {           // el mismo enlace que lleva la carta de papel: youtu.be/VIDEO?t=SEGUNDO
   if (c.qr) return c.qr;
   const q = qrcode(0, "M"); q.addData(`https://youtu.be/${c.yt}?t=${c.s || 0}`); q.make();
   return q.createSvgTag({cellSize: 4, margin: 8, scalable: true});
 }
 
-function pintar() {
-  const c = MAZO[POS];
-  $("cuenta").textContent = `Carta ${POS + 1} de ${MAZO.length.toLocaleString("es")}`;
+function pintar() {          // se llama desde un toque: así el móvil deja que suene
+  const c = MAZO[POS], uno = CONF.modo === "uno";
+  $("cuenta").textContent = `${POS + 1} de ${MAZO.length.toLocaleString("es")}`;
   $("nivel").textContent = "●".repeat(c.n || 0) + "○".repeat(3 - (c.n || 0));
-  $("qr").innerHTML = qrDe(c);
-  $("respuesta").classList.add("oculto"); $("b-resp").classList.remove("oculto");
-  $("b-ant").disabled = POS === 0; $("b-sig").disabled = POS === MAZO.length - 1;
+  Sonido.colorDe(c, COLORES);
+  $("respuesta").innerHTML = "";
+  $("son").classList.toggle("oculto", !uno); $("son").classList.remove("pequeno");
+  $("zona-qr").classList.toggle("oculto", uno);
+  ["b-resp", "b-saltar"].forEach(id => $(id).classList.remove("oculto")); $("b-sig").classList.add("oculto");
+  $("b-ant").disabled = POS === 0; $("b-saltar").disabled = POS === MAZO.length - 1;
+  if (uno) Sonido.sonar(c); else { Sonido.parar(); $("qr").innerHTML = qrDe(c); }
   JUGADAS.add(c.id); localStorage.setItem("mazo_jugadas", JSON.stringify([...JUGADAS]));
-  guardar();
+  guardarPartida();
 }
+function empezar() { mostrar("jugando"); pintar(); }
 
-$("b-barajar").onclick = () => { MAZO = ordenar(filtradas()); POS = 0; if (MAZO.length) { mostrar("jugando"); pintar(); } };
+$("b-barajar").onclick = () => { guardarConf(); MAZO = ordenar(filtradas()); POS = 0; if (MAZO.length) empezar(); };
 $("b-seguir-partida").onclick = () => {
   const g = JSON.parse(localStorage.getItem("mazo_partida"));
   MAZO = g.ids.map(i => POR_ID[i]).filter(Boolean); POS = Math.min(g.pos, MAZO.length - 1);
-  if (MAZO.length) { mostrar("jugando"); pintar(); }
+  if (MAZO.length) empezar();
 };
-$("b-sig").onclick = () => { if (POS < MAZO.length - 1) { POS++; pintar(); } };
-$("b-ant").onclick = () => { if (POS > 0) { POS--; pintar(); } };
 $("b-resp").onclick = () => {
-  const c = MAZO[POS], col = COLORES[c.g] || ["#d0d0d0", "#1d1d1f"];
-  $("respuesta").innerHTML = `<div class="ano">${c.y}</div><h2>${esc(c.t)}</h2><div>${esc(c.a)}</div>
-    <div class="gen" style="background:${col[0]};color:${col[1]}">${esc(c.g || "Sin género")}</div>
-    ${(c.x || []).map(d => `<div class="dato">💬 ${esc(d)}</div>`).join("")}
-    ${c.num ? `<div class="nota" style="color:#777;margin-top:8px">Carta Nº ${nn(c.num)}</div>` : ""}`;
-  $("respuesta").classList.remove("oculto"); $("b-resp").classList.add("oculto");
+  const c = MAZO[POS];
+  $("respuesta").innerHTML = Sonido.tarjeta(c, COLORES);
+  $("son").classList.add("pequeno");
+  ["b-resp", "b-saltar"].forEach(id => $(id).classList.add("oculto")); $("b-sig").classList.remove("oculto");
+  $("b-sig").textContent = POS === MAZO.length - 1 ? "Fin del mazo" : "Siguiente →";
 };
-$("b-fin").onclick = () => { localStorage.removeItem("mazo_partida"); $("b-seguir-partida").classList.add("oculto"); mostrar("preparar"); cuantas(); };
+const siguiente = () => { if (POS < MAZO.length - 1) { POS++; pintar(); window.scrollTo(0, 0); } else volver(true); };
+$("b-sig").onclick = siguiente;
+$("b-saltar").onclick = siguiente;
+$("b-ant").onclick = () => { if (POS > 0) { POS--; pintar(); } };
+function volver(acabado) {
+  Sonido.parar();
+  if (acabado) localStorage.removeItem("mazo_partida");
+  $("b-seguir-partida").classList.toggle("oculto", !!acabado);
+  document.documentElement.style.removeProperty("--c");
+  mostrar("preparar"); cuantas();
+}
+$("b-volver").onclick = () => volver(false);
 $("olvidar").onclick = ev => { ev.preventDefault(); if (confirm(`¿Olvidar las ${JUGADAS.size} cartas ya jugadas?`)) { JUGADAS.clear(); localStorage.removeItem("mazo_jugadas"); cuantas(); } };
 </script>
 </body></html>

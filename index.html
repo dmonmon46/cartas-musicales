@@ -5,31 +5,36 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icono-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#14141a">
+<meta name="theme-color" content="#0f0f14">
 <link rel="stylesheet" href="estilo.css">
+<style>
+.portada{font-size:52px;line-height:.98;font-weight:900;letter-spacing:-.035em;text-align:left;width:100%;margin:28px 0 4px}
+.portada span{color:var(--c)}
+.paso{display:flex;gap:12px;align-items:flex-start;margin:8px 0}
+.paso b{flex:none;width:32px;height:32px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;font-size:17px}
+</style>
 </head><body>
+<div class="onda"></div>
 <div class="pantalla">
-  <h1>♪ Cartas musicales</h1>
-  <p class="nota" id="cuantas">Cargando cartas…</p>
-  <a class="boton rosa" href="jugar.html">🎧 Jugar<br><span style="font-size:16px;font-weight:500">el móvil que escanea y hace sonar</span></a>
-  <a class="boton" href="mazo.html">🃏 Mazo<br><span style="font-size:16px;font-weight:500">el móvil que va enseñando las cartas</span></a>
-  <div class="grupo">
-    <h3>Cómo se juega</h3>
-    <ul style="margin:0;padding-left:20px">
-      <li>Un móvil abre <b>Jugar</b>: escanea el QR de una carta de papel, o de la pantalla del otro móvil.</li>
-      <li>Si no hay cartas de papel, otro móvil abre <b>Mazo</b> y va enseñando los QR.</li>
-      <li>La respuesta está detrás de la carta de papel, o en «Ver respuesta» del Mazo.</li>
-    </ul>
-  </div>
-  <p class="nota">Para tenerla como una aplicación: en el iPhone, botón Compartir → «Añadir a pantalla de inicio»; en Android, menú ⋮ → «Añadir a pantalla de inicio».</p>
+  <div class="portada">Cartas<br><span>musicales</span></div>
+  <p class="nota izq" style="width:100%" id="cuantas">Cargando canciones…</p>
+  <a class="boton" href="mazo.html">▶ Jugar con este móvil<small>Mazo: eliges las canciones y suenan aquí</small></a>
+  <a class="boton gris" href="jugar.html">📷 Escanear cartas<small>las de papel, o el QR de otro móvil</small></a>
+  <details class="grupo"><summary><h3>Cómo se juega</h3></summary>
+    <div class="paso"><b>1</b><span>Suena un trozo de canción. Nadie ve el título.</span></div>
+    <div class="paso"><b>2</b><span>Cada uno dice en qué año salió (o la coloca en su fila de cartas, de más vieja a más nueva).</span></div>
+    <div class="paso"><b>3</b><span>¿No sale? Otro poco más. Mientras suena salen datos curiosos.</span></div>
+    <div class="paso"><b>4</b><span>«Ver respuesta»: año, título, cantante y género.</span></div>
+  </details>
+  <p class="nota">Para tenerla como una aplicación: en el iPhone, Compartir → «Añadir a pantalla de inicio»; en Android, ⋮ → «Añadir a pantalla de inicio».</p>
 </div>
 <script>
 const leer = url => fetch(url, {cache: "no-cache"}).then(r => r.ok ? r.json() : null).catch(() => null);
 Promise.all([leer("catalogo.json"), leer("decks.json")]).then(([c, dk]) => {
-  if (!c) { document.getElementById("cuantas").textContent = "No se ha podido leer el catálogo"; return; }
-  document.getElementById("cuantas").textContent = `${c.cartas.length} cartas` +
-    (dk ? ` · ${dk.canciones.length.toLocaleString("es")} canciones para jugar con decks (${dk.decks.length + 1} decks)` : "") +
-    ` · actualizado el ${c.fecha}`;
+  const el = document.getElementById("cuantas");
+  if (!c && !dk) { el.textContent = "No se ha podido leer el catálogo"; return; }
+  const n = dk ? dk.canciones.length : 0, conDatos = dk ? dk.canciones.filter(x => (x.x || []).length).length : 0;
+  el.textContent = `${n.toLocaleString("es")} canciones · ${conDatos.toLocaleString("es")} con datos curiosos · ${(c || {cartas: []}).cartas.length} cartas de papel`;
 });
 </script>
 </body></html>
