@@ -57,6 +57,7 @@
     <p class="nota izq" style="margin-top:6px">Con «género que no haya sonado», cuando ya han sonado todos, se vuelve a empezar. Igual con la década.
       <a href="#" id="olvidar">Olvidar lo jugado</a></p></details>
   <details class="grupo" id="d-sonido"><summary><h3>Sonido</h3><span class="res" id="res-sonido"></span></summary><div id="ajustes-sonido"></div></details>
+  <p class="nota" id="nota-fuera"></p>
   <p class="nota">Lo último que elijas también se queda en este móvil para la próxima vez.</p>
   <button class="boton gris oculto" id="b-seguir-partida">Seguir la partida de antes</button>
   <div class="pie"><button class="boton" id="b-barajar">Barajar</button></div>
@@ -140,7 +141,7 @@ function pintarModo() {
   document.querySelectorAll("#o-modo button").forEach(b => b.classList.toggle("on", b.dataset.v === CONF.modo));
   $("exp-modo").textContent = EXP_MODO[CONF.modo];
 }
-$("o-modo").onclick = ev => { if (ev.target.dataset.v) { CONF.modo = ev.target.dataset.v; pintarModo(); guardarConf(); pintarGuardadas(); } };
+$("o-modo").onclick = ev => { if (ev.target.dataset.v) { CONF.modo = ev.target.dataset.v; pintarModo(); guardarConf(); cuantas(); pintarGuardadas(); } };
 
 function guardarConf() {
   CONF.grupos = [...document.querySelectorAll("input[name=grupo]:checked")].map(x => GRUPOS[+x.value].nombre);
@@ -155,7 +156,7 @@ function guardarConf() {
 // En este móvil (localStorage «mazo_guardadas»): [{nombre, conf, sonido}]. Nada sale del teléfono.
 const leerGuardadas = () => JSON.parse(localStorage.getItem("mazo_guardadas") || "[]");
 const huella = (conf, son) => JSON.stringify([conf.modo, [...(conf.grupos || [])].sort(), [...conf.niveles].sort(), [...conf.fuera].sort(),
-  REGLAS.map(id => !!(conf.reglas || {})[id]), conf.genero, String(conf.decada), son.inicio, son.t1, son.t2, son.dato]);
+  REGLAS.map(id => !!(conf.reglas || {})[id]), conf.genero, String(conf.decada), son.fuente || "deezer", son.inicio, son.t1, son.t2, son.dato]);
 function pintarGuardadas() {
   const ahora = huella(CONF, Sonido.AJ), gs = leerGuardadas();
   $("guardadas").innerHTML = gs.length ? gs.map((g, k) => `<span class="guardada ${huella(g.conf, g.sonido) === ahora ? "on" : ""}">
@@ -203,8 +204,10 @@ function filtradas() {
     && (!$("r-datos").checked || (c.x || []).length)
     && (!$("r-un-genero").checked || (c.g || "Sin género") === $("s-genero").value)
     && (!$("r-una-decada").checked || decada(c.y) == $("s-decada").value)
-    && (!$("r-nuevas").checked || !JUGADAS.has(c.id)));
+    && (!$("r-nuevas").checked || !JUGADAS.has(c.id)) && conSonido(c));
 }
+// 8-dic: con «Sin anuncios» solo las que tienen trozo de Deezer; con YouTube o con dos móviles (QR), las que tienen vídeo
+function conSonido(c) { return CONF.modo === "uno" && Sonido.AJ.fuente === "deezer" ? !!c.dz : !!c.yt; }
 function resumen() {     // lo elegido, a la vista sin abrir cada bloque
   const g = [...document.querySelectorAll("input[name=grupo]:checked")].map(x => GRUPOS[+x.value].nombre.replace(" (toda la biblioteca)", ""));
   $("res-mazos").textContent = g.length ? (g.length > 2 ? `${g.length} elegidos` : g.join(" + ")) : "Ninguno";
@@ -220,9 +223,15 @@ function cuantas() {
   const n = filtradas().length;
   $("b-barajar").textContent = n ? `Barajar · ${n.toLocaleString("es")} canciones` : "No hay canciones con esto";
   $("b-barajar").disabled = !n; resumen();
+  const ids = new Set(); document.querySelectorAll("input[name=grupo]:checked").forEach(x => GRUPOS[+x.value].ids.forEach(i => ids.add(i)));
+  const fuera = [...ids].filter(i => POR_ID[i] && !conSonido(POR_ID[i])).length;
+  $("nota-fuera").textContent = fuera ? (Sonido.AJ.fuente === "deezer" && CONF.modo === "uno"
+    ? `${fuera.toLocaleString("es")} de las elegidas no salen: Deezer no tiene su trozo (con «Sonido de: YouTube» sí salen).`
+    : `${fuera.toLocaleString("es")} de las elegidas no salen: no tienen vídeo.`) : "";
 }
 document.addEventListener("change", ev => { if (ev.target.closest("#preparar")) { guardarConf(); cuantas(); pintarGuardadas(); } });
 $("d-sonido").addEventListener("click", () => setTimeout(() => { resumen(); pintarGuardadas(); }, 0));
+$("ajustes-sonido").addEventListener("cambia", () => { if (GRUPOS.length) { cuantas(); pintarGuardadas(); } });
 $("idi-todos").onclick = ev => { ev.preventDefault(); document.querySelectorAll("input[name=idioma]").forEach(x => x.checked = true); guardarConf(); cuantas(); pintarGuardadas(); };
 $("idi-ninguno").onclick = ev => { ev.preventDefault(); document.querySelectorAll("input[name=idioma]").forEach(x => x.checked = false); guardarConf(); cuantas(); pintarGuardadas(); };
 
@@ -258,6 +267,7 @@ function qrDe(c) {           // el mismo enlace que lleva la carta de papel: you
 
 function pintar() {          // se llama desde un toque: así el móvil deja que suene
   const c = MAZO[POS], uno = CONF.modo === "uno";
+  if (uno) Sonido.desbloquear();
   $("cuenta").textContent = `${POS + 1} de ${MAZO.length.toLocaleString("es")}`;
   $("nivel").textContent = "●".repeat(c.n || 0) + "○".repeat(3 - (c.n || 0));
   Sonido.colorDe(c, COLORES);
@@ -266,7 +276,7 @@ function pintar() {          // se llama desde un toque: así el móvil deja que
   $("zona-qr").classList.toggle("oculto", uno);
   ["b-resp", "b-saltar"].forEach(id => $(id).classList.remove("oculto")); $("b-sig").classList.add("oculto");
   $("b-ant").disabled = POS === 0; $("b-saltar").disabled = POS === MAZO.length - 1;
-  if (uno) Sonido.sonar(c); else { Sonido.parar(); $("qr").innerHTML = qrDe(c); }
+  if (uno) { Sonido.sonar(c); Sonido.precargar(MAZO[POS + 1]); } else { Sonido.parar(); $("qr").innerHTML = qrDe(c); }
   JUGADAS.add(c.id); localStorage.setItem("mazo_jugadas", JSON.stringify([...JUGADAS]));
   guardarPartida();
 }
