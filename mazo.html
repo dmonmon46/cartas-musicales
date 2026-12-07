@@ -14,20 +14,22 @@
 .respuesta{background:#fff;color:#1d1d1f;border-radius:16px;padding:16px;width:100%;text-align:center}
 .respuesta .ano{font-size:48px;font-weight:800;line-height:1}
 .respuesta .gen{display:inline-block;border-radius:8px;padding:2px 12px;font-weight:700;margin-top:8px}
-.respuesta .dato{background:#f1f1ee;border-radius:12px;padding:8px 12px;margin-top:10px;text-align:left;font-size:17px}
+.respuesta .dato{background:#f1f1ee;border-radius:12px;padding:8px 12px;margin-top:10px;text-align:left;font-size:19px}
 .dos{display:flex;gap:10px;width:100%}
 #cuenta{font-size:20px}
+.sub{font-weight:700;margin:10px 0 2px;color:#9bb8ff}
 </style></head>
 <body>
 <div class="pantalla" id="preparar">
   <h1>🃏 Mazo</h1>
   <p class="nota" id="estado-cat">Cargando cartas…</p>
-  <div class="grupo"><h3>Mazos que juegan</h3><div id="mazos"></div></div>
+  <div class="grupo"><h3>Con qué cartas se juega</h3><div id="mazos"></div></div>
   <div class="grupo"><h3>Nivel</h3>
     <label class="chk"><input type="checkbox" name="nivel" value="1" checked> Fácil ●○○</label>
     <label class="chk"><input type="checkbox" name="nivel" value="2" checked> Media ●●○</label>
     <label class="chk"><input type="checkbox" name="nivel" value="3" checked> Difícil ●●●</label>
   </div>
+  <div class="grupo"><h3>Idioma</h3><div id="idiomas"></div></div>
   <div class="grupo"><h3>Reglas</h3>
     <label class="chk"><input type="checkbox" id="r-genero-nuevo"> Cada carta, de un género que aún no haya sonado</label>
     <label class="chk"><input type="checkbox" id="r-decada-nueva"> Cada carta, de una década que aún no haya sonado</label>
@@ -53,44 +55,63 @@
   <button class="boton gris peq" id="b-fin">Terminar partida</button>
 </div>
 
+<script src="lib/qrcode.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-let CAT = {cartas: [], colores: {}}, MAZO = [], POS = 0;
+let COLORES = {}, POR_ID = {}, GRUPOS = [], MAZO = [], POS = 0;
 const JUGADAS = new Set(JSON.parse(localStorage.getItem("mazo_jugadas") || "[]"));
+const SIN_IDIOMA = "Sin idioma";
 
-function nombreMazo(c) { return c.hoja ? `Hoja ${c.hoja}` : "Sin imprimir"; }
 function decada(y) { return Math.floor(y / 10) * 10; }
 function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
 function mostrar(id) { ["preparar", "jugando"].forEach(x => $(x).classList.toggle("oculto", x !== id)); }
+function nn(n) { return String(n).padStart(4, "0"); }
+const leer = url => fetch(url, {cache: "no-cache"}).then(r => r.ok ? r.json() : null).catch(() => null);
 
-fetch("catalogo.json", {cache: "no-cache"}).then(r => r.json()).then(c => {
-  CAT = c;
-  $("estado-cat").textContent = `${c.cartas.length} cartas en el catálogo`;
-  const mazos = {};
-  c.cartas.forEach(x => { const m = nombreMazo(x); mazos[m] = mazos[m] || {n: 0, min: 1e9, max: 0, hoja: x.hoja || 1e9};
-    mazos[m].n++; if (x.num) { mazos[m].min = Math.min(mazos[m].min, x.num); mazos[m].max = Math.max(mazos[m].max, x.num); } });
-  $("mazos").innerHTML = Object.entries(mazos).sort((a, b) => a[1].hoja - b[1].hoja).map(([m, d]) =>
-    `<label class="chk"><input type="checkbox" name="mazo" value="${esc(m)}" checked> ${esc(m)}${d.max ? ` · Nº ${String(d.min).padStart(4, "0")}-${String(d.max).padStart(4, "0")}` : ""} (${d.n})</label>`).join("");
-  const gen = [...new Set(c.cartas.map(x => x.g))].sort();
+// Dos archivos: catalogo.json (cartas aprobadas, con datos curiosos) y decks.json (toda la biblioteca, ligera).
+Promise.all([leer("catalogo.json"), leer("decks.json")]).then(([cat, dk]) => {
+  cat = cat || {cartas: [], colores: {}}; dk = dk || {canciones: [], decks: []};
+  COLORES = cat.colores || {};
+  dk.canciones.forEach(c => POR_ID[c.id] = c);
+  cat.cartas.forEach(c => POR_ID[c.id] = Object.assign({}, POR_ID[c.id] || {}, c));   // la carta aprobada manda
+  const hojas = {};
+  cat.cartas.forEach(c => { const k = c.hoja ? `Hoja ${c.hoja}` : "Aprobadas sin imprimir";
+    const h = hojas[k] = hojas[k] || {nombre: k, ids: [], orden: c.hoja || 1e9, min: 1e9, max: 0, tipo: "carta"};
+    h.ids.push(c.id); if (c.num) { h.min = Math.min(h.min, c.num); h.max = Math.max(h.max, c.num); } });
+  GRUPOS = Object.values(hojas).sort((a, b) => a.orden - b.orden);
+  const hayCartas = GRUPOS.length > 0;
+  GRUPOS.push({nombre: "Todos (toda la biblioteca)", ids: dk.canciones.map(c => c.id), tipo: "deck", todos: true});
+  dk.decks.forEach(d => GRUPOS.push({nombre: d.nombre, ids: d.ids, tipo: "deck"}));
+  $("estado-cat").textContent = `${cat.cartas.length} cartas aprobadas · ${dk.canciones.length.toLocaleString("es")} canciones para jugar con decks`;
+  const lin = g => `<label class="chk"><input type="checkbox" name="grupo" value="${GRUPOS.indexOf(g)}" ${g.tipo === "carta" || (!hayCartas && g.todos) ? "checked" : ""}> ${esc(g.nombre)}${g.max ? ` · Nº ${nn(g.min)}-${nn(g.max)}` : ""} (${g.ids.length.toLocaleString("es")})</label>`;
+  const deCartas = GRUPOS.filter(g => g.tipo === "carta"), deDecks = GRUPOS.filter(g => g.tipo === "deck");
+  $("mazos").innerHTML = (deCartas.length ? '<div class="sub">Cartas de papel</div>' + deCartas.map(lin).join("") : "") +
+    '<div class="sub">Decks (sin papel: el QR sale en esta pantalla)</div>' + deDecks.map(lin).join("");
+  const idi = {}; Object.values(POR_ID).forEach(c => { const k = c.i || SIN_IDIOMA; idi[k] = (idi[k] || 0) + 1; });
+  $("idiomas").innerHTML = Object.entries(idi).sort((a, b) => b[1] - a[1]).map(([k, n]) =>
+    `<label class="chk"><input type="checkbox" name="idioma" value="${esc(k)}" checked> ${esc(k)} (${n.toLocaleString("es")})</label>`).join("");
+  const gen = [...new Set(Object.values(POR_ID).map(x => x.g || "Sin género"))].sort();
   $("s-genero").innerHTML = gen.map(g => `<option>${esc(g)}</option>`).join("");
-  const dec = [...new Set(c.cartas.map(x => decada(x.y)))].sort();
+  const dec = [...new Set(Object.values(POR_ID).map(x => decada(x.y)))].sort();
   $("s-decada").innerHTML = dec.map(d => `<option value="${d}">Años ${d < 2000 ? String(d).slice(2) : d}</option>`).join("");
   cuantas();
   const guardado = JSON.parse(localStorage.getItem("mazo_partida") || "null");
   if (guardado && guardado.ids.length) $("b-seguir-partida").classList.remove("oculto");
-}).catch(() => $("estado-cat").textContent = "No se ha podido leer el catálogo");
+});
 
 function filtradas() {
-  const mazos = [...document.querySelectorAll("input[name=mazo]:checked")].map(x => x.value);
+  const ids = new Set();
+  document.querySelectorAll("input[name=grupo]:checked").forEach(x => GRUPOS[+x.value].ids.forEach(i => ids.add(i)));
   const niveles = [...document.querySelectorAll("input[name=nivel]:checked")].map(x => +x.value);
-  return CAT.cartas.filter(c => mazos.includes(nombreMazo(c)) && niveles.includes(c.n || 2)
-    && (!$("r-un-genero").checked || c.g === $("s-genero").value)
+  const idiomas = new Set([...document.querySelectorAll("input[name=idioma]:checked")].map(x => x.value));
+  return [...ids].map(i => POR_ID[i]).filter(c => c && niveles.includes(c.n || 2) && idiomas.has(c.i || SIN_IDIOMA)
+    && (!$("r-un-genero").checked || (c.g || "Sin género") === $("s-genero").value)
     && (!$("r-una-decada").checked || decada(c.y) == $("s-decada").value)
     && (!$("r-nuevas").checked || !JUGADAS.has(c.id)));
 }
 function cuantas() {
   const n = filtradas().length;
-  $("b-barajar").textContent = `Barajar (${n} cartas)`; $("b-barajar").disabled = !n;
+  $("b-barajar").textContent = `Barajar (${n.toLocaleString("es")} cartas)`; $("b-barajar").disabled = !n;
 }
 document.addEventListener("change", ev => { if (ev.target.closest("#preparar")) cuantas(); });
 
@@ -120,11 +141,17 @@ function ordenar(cartas) {
 
 function guardar() { localStorage.setItem("mazo_partida", JSON.stringify({ids: MAZO.map(c => c.id), pos: POS})); }
 
+function qrDe(c) {           // el mismo enlace que lleva la carta de papel: youtu.be/VIDEO?t=SEGUNDO
+  if (c.qr) return c.qr;
+  const q = qrcode(0, "M"); q.addData(`https://youtu.be/${c.yt}?t=${c.s || 0}`); q.make();
+  return q.createSvgTag({cellSize: 4, margin: 8, scalable: true});
+}
+
 function pintar() {
   const c = MAZO[POS];
-  $("cuenta").textContent = `Carta ${POS + 1} de ${MAZO.length}`;
+  $("cuenta").textContent = `Carta ${POS + 1} de ${MAZO.length.toLocaleString("es")}`;
   $("nivel").textContent = "●".repeat(c.n || 0) + "○".repeat(3 - (c.n || 0));
-  $("qr").innerHTML = c.qr;
+  $("qr").innerHTML = qrDe(c);
   $("respuesta").classList.add("oculto"); $("b-resp").classList.remove("oculto");
   $("b-ant").disabled = POS === 0; $("b-sig").disabled = POS === MAZO.length - 1;
   JUGADAS.add(c.id); localStorage.setItem("mazo_jugadas", JSON.stringify([...JUGADAS]));
@@ -133,19 +160,18 @@ function pintar() {
 
 $("b-barajar").onclick = () => { MAZO = ordenar(filtradas()); POS = 0; if (MAZO.length) { mostrar("jugando"); pintar(); } };
 $("b-seguir-partida").onclick = () => {
-  const g = JSON.parse(localStorage.getItem("mazo_partida")), por = {};
-  CAT.cartas.forEach(c => por[c.id] = c);
-  MAZO = g.ids.map(i => por[i]).filter(Boolean); POS = Math.min(g.pos, MAZO.length - 1);
+  const g = JSON.parse(localStorage.getItem("mazo_partida"));
+  MAZO = g.ids.map(i => POR_ID[i]).filter(Boolean); POS = Math.min(g.pos, MAZO.length - 1);
   if (MAZO.length) { mostrar("jugando"); pintar(); }
 };
 $("b-sig").onclick = () => { if (POS < MAZO.length - 1) { POS++; pintar(); } };
 $("b-ant").onclick = () => { if (POS > 0) { POS--; pintar(); } };
 $("b-resp").onclick = () => {
-  const c = MAZO[POS], col = CAT.colores[c.g] || ["#888", "#fff"];
+  const c = MAZO[POS], col = COLORES[c.g] || ["#d0d0d0", "#1d1d1f"];
   $("respuesta").innerHTML = `<div class="ano">${c.y}</div><h2>${esc(c.t)}</h2><div>${esc(c.a)}</div>
-    <div class="gen" style="background:${col[0]};color:${col[1]}">${esc(c.g)}</div>
+    <div class="gen" style="background:${col[0]};color:${col[1]}">${esc(c.g || "Sin género")}</div>
     ${(c.x || []).map(d => `<div class="dato">💬 ${esc(d)}</div>`).join("")}
-    ${c.num ? `<div class="nota" style="color:#777;margin-top:8px">Carta Nº ${String(c.num).padStart(4, "0")}</div>` : ""}`;
+    ${c.num ? `<div class="nota" style="color:#777;margin-top:8px">Carta Nº ${nn(c.num)}</div>` : ""}`;
   $("respuesta").classList.remove("oculto"); $("b-resp").classList.add("oculto");
 };
 $("b-fin").onclick = () => { localStorage.removeItem("mazo_partida"); $("b-seguir-partida").classList.add("oculto"); mostrar("preparar"); cuantas(); };

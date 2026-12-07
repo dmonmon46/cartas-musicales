@@ -76,10 +76,15 @@ const EXPLICA = {principio: "Desde el segundo 0.", estribillo: "Desde el segundo
 let CAT = {cartas: []}, POR_YT = {}, PLAYER = null, LISTO = false, DESBLOQUEADO = false;
 let S = null;          // la canción que suena: {carta, ini, fin, tramo, oido, datosVistos, ultimo}
 
-fetch("catalogo.json", {cache: "no-cache"}).then(r => r.json()).then(c => {
-  CAT = c; c.cartas.forEach(x => POR_YT[x.yt] = x);
-  $("estado-cat").textContent = `${c.cartas.length} cartas en el catálogo`;
-}).catch(() => $("estado-cat").textContent = "Sin catálogo: sonará igual, pero sin datos curiosos.");
+// catalogo.json: cartas aprobadas (con datos curiosos). decks.json: toda la biblioteca, para los QR del Mazo con decks.
+const leer = url => fetch(url, {cache: "no-cache"}).then(r => r.ok ? r.json() : null).catch(() => null);
+Promise.all([leer("catalogo.json"), leer("decks.json")]).then(([c, dk]) => {
+  if (!c && !dk) { $("estado-cat").textContent = "Sin catálogo: sonará igual, pero sin datos curiosos."; return; }
+  CAT = c || {cartas: [], colores: {}};
+  ((dk && dk.canciones) || []).forEach(x => POR_YT[x.yt] = x);
+  CAT.cartas.forEach(x => POR_YT[x.yt] = x);
+  $("estado-cat").textContent = `${CAT.cartas.length} cartas en el catálogo` + (dk ? ` · ${dk.canciones.length.toLocaleString("es")} canciones de los decks` : "");
+});
 
 function pintarAjustes() {
   document.querySelectorAll("#o-inicio button").forEach(b => b.classList.toggle("on", b.dataset.v === AJ.inicio));
@@ -227,7 +232,7 @@ $("b-ver").onclick = () => {
   const c = S && S.carta; if (!c) return;
   if (!c.t) { $("respuesta").innerHTML = "Esta carta no está en el catálogo."; }
   else $("respuesta").innerHTML = `<div class="ano">${c.y}</div><h2>${esc(c.t)}</h2><div>${esc(c.a)}</div>
-    <div style="margin-top:6px;font-weight:700;color:${(CAT.colores[c.g] || ["#555"])[0]}">${esc(c.g)}</div>`;
+    <div style="margin-top:6px;font-weight:700;color:${((CAT.colores || {})[c.g] || ["#555"])[0]}">${esc(c.g || "Sin género")}</div>`;
   $("respuesta").classList.remove("oculto"); $("b-ver").classList.add("oculto");
 };
 </script>

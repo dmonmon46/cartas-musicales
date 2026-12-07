@@ -24,8 +24,12 @@
   <p class="nota">Para tenerla como una aplicación: en el iPhone, botón Compartir → «Añadir a pantalla de inicio»; en Android, menú ⋮ → «Añadir a pantalla de inicio».</p>
 </div>
 <script>
-fetch("catalogo.json", {cache: "no-cache"}).then(r => r.json()).then(c => {
-  document.getElementById("cuantas").textContent = `${c.cartas.length} cartas · actualizado el ${c.fecha}`;
-}).catch(() => document.getElementById("cuantas").textContent = "No se ha podido leer el catálogo");
+const leer = url => fetch(url, {cache: "no-cache"}).then(r => r.ok ? r.json() : null).catch(() => null);
+Promise.all([leer("catalogo.json"), leer("decks.json")]).then(([c, dk]) => {
+  if (!c) { document.getElementById("cuantas").textContent = "No se ha podido leer el catálogo"; return; }
+  document.getElementById("cuantas").textContent = `${c.cartas.length} cartas` +
+    (dk ? ` · ${dk.canciones.length.toLocaleString("es")} canciones para jugar con decks (${dk.decks.length + 1} decks)` : "") +
+    ` · actualizado el ${c.fecha}`;
+});
 </script>
 </body></html>
