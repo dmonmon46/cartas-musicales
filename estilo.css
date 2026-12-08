@@ -127,7 +127,7 @@ select{font:inherit;font-size:17px;padding:6px 8px;border-radius:10px;background
 
 /* el reproductor de YouTube va escondido debajo de la onda, que es opaca (que no se vea el título) */
 #reproductor{position:fixed;left:0;bottom:0;width:200px;height:200px;overflow:hidden;z-index:1}
-#reproductor iframe{width:100%;height:100%;display:block}
+#reproductor iframe{position:absolute;inset:0;width:100%;height:100%;display:block}   /* los dos, uno encima del otro */
 /* 8-dic, petición suya: la imagen de YouTube no se ve NUNCA, tampoco la del anuncio (que suena mudo, con cuenta atrás en el disco) */
 .oculto{display:none!important}
 
